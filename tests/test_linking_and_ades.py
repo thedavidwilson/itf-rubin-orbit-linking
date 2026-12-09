@@ -8,8 +8,13 @@ import numpy as np
 import pandas as pd
 
 from src.ades import export_ades_psv, validate_ades_dataframe
-from src.linking import build_intra_night_tracklets
-from src.null_controls import run_validation_benchmark
+from src.linking import build_intra_night_tracklets, link_heliocentric_kdtree
+from src.null_controls import (
+    apply_shifted_sky_null,
+    default_synthetic_benchmarks,
+    run_validation_benchmark,
+    simulate_multi_survey_detections,
+)
 from src.vetting import vet_candidate_stamps
 
 
@@ -90,3 +95,42 @@ def test_multi_station_ades_psv_emits_per_station_headers(tmp_path: Path) -> Non
     assert "! aperture 4.0" in text
     assert "! mpcCode X05" in text
     assert "! aperture 8.4" in text
+
+
+def test_kdtree_linker_recovers_rubin_only_and_multi_survey_orbits() -> None:
+    """KD-tree linker must blindly recover all 3 synthetic orbits (5 nights) with 0 null FPs."""
+    orbits = default_synthetic_benchmarks()
+    dets = simulate_multi_survey_detections(
+        orbits,
+        night_offsets_days=(-35.0, -18.0, 0.0, 14.0, 28.0),
+        stations=("X05", "X05", "X05", "X05", "X05"),
+        seed=99,
+    )
+    blind = dets.drop(columns=["true_obj"])
+    cands = link_heliocentric_kdtree(
+        blind,
+        r_grid_au=(18.0, 42.0, 58.0),
+        cluster_tol_arcsec=30.0,
+        max_orbit_rms_arcsec=0.50,
+        min_nights=5,
+        min_arc_days=14.0,
+    )
+    det_to_obj = dict(zip(dets["det_id"], dets["true_obj"]))
+    recovered = set()
+    for c in cands:
+        labels = [det_to_obj[d] for d in c.detection_ids]
+        top = max(set(labels), key=labels.count)
+        if top != "CLUTTER" and labels.count(top) / len(labels) >= 0.8:
+            recovered.add(top)
+    assert len(recovered) == 3
+
+    null_df = apply_shifted_sky_null(blind, seed=2099)
+    null_cands = link_heliocentric_kdtree(
+        null_df,
+        r_grid_au=(18.0, 42.0, 58.0),
+        cluster_tol_arcsec=30.0,
+        max_orbit_rms_arcsec=0.50,
+        min_nights=5,
+        min_arc_days=14.0,
+    )
+    assert len(null_cands) == 0

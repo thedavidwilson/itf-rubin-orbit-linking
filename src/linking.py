@@ -14,6 +14,7 @@ from typing import Sequence
 import numpy as np
 import pandas as pd
 from scipy.optimize import least_squares
+from scipy.spatial import cKDTree
 
 from src.astrometry import (
     ARCSEC_PER_RAD,
@@ -405,6 +406,258 @@ def link_heliocentric_tracklets(
                         best_by_detset[detset] = cand
 
     # Deduplicate proper subsets when a superset achieves comparable or better RMS
+    sorted_cands = sorted(
+        best_by_detset.values(),
+        key=lambda c: (-c.n_detections, c.rms_arcsec),
+    )
+    final_cands: list[CandidateLinkage] = []
+    accepted_sets: list[frozenset[str]] = []
+    for cand in sorted_cands:
+        cset = frozenset(cand.detection_ids)
+        if any(cset.issubset(aset) for aset in accepted_sets):
+            continue
+        accepted_sets.append(cset)
+        final_cands.append(
+            CandidateLinkage(
+                linkage_id=f"LNK{len(final_cands) + 1:04d}",
+                detection_ids=cand.detection_ids,
+                n_detections=cand.n_detections,
+                n_nights=cand.n_nights,
+                arc_days=cand.arc_days,
+                r_init_au=cand.r_init_au,
+                rms_arcsec=cand.rms_arcsec,
+                max_resid_arcsec=cand.max_resid_arcsec,
+                epoch_tdb_mjd=cand.epoch_tdb_mjd,
+                r0_au=cand.r0_au,
+                v0_au_day=cand.v0_au_day,
+                mean_rate_arcsec_hr=cand.mean_rate_arcsec_hr,
+            )
+        )
+
+    return final_cands
+
+
+def link_heliocentric_kdtree(
+    detections: pd.DataFrame,
+    r_grid_au: Sequence[float] = (18.0, 30.0, 42.0, 58.0),
+    max_bary_rate_arcsec_day: float | None = None,
+    min_pair_span_days: float = 2.0,
+    max_pair_span_days: float = 18.0,
+    cluster_tol_arcsec: float = 12.0,
+    max_orbit_rms_arcsec: float = 0.50,
+    min_nights: int = 5,
+    min_arc_days: float = 14.0,
+    min_sky_motion_arcsec: float = 3.0,
+    max_candidates_per_grid: int = 80,
+) -> list[CandidateLinkage]:
+    """Fast O(N log N) KD-tree heliocentric orbit-plane linker supporting intra-Rubin seeding.
+
+    Projects all detections (both MPC ITF tracklets and Rubin X05 orphans) into the
+    barycentric ecliptic gnomonic tangent plane at each trial distance ``r0``, builds a
+    per-night ``scipy.spatial.cKDTree``, seeds slow-mover pairs directly across observing
+    nights (enabling Rubin-only discoveries with no prior ITF history), and refines
+    multi-night tracks via REBOUND (IAS15) least squares.
+    """
+    required = {"det_id", "mjd_utc", "ra_deg", "dec_deg", "stn"}
+    missing = required - set(detections.columns)
+    if missing:
+        raise ValueError(f"detections DataFrame missing columns: {sorted(missing)}")
+
+    if len(detections) < min_nights:
+        return []
+
+    df = detections.sort_values("mjd_utc").reset_index(drop=True)
+    mjd = df["mjd_utc"].to_numpy(dtype=np.float64)
+    ra = df["ra_deg"].to_numpy(dtype=np.float64)
+    dec = df["dec_deg"].to_numpy(dtype=np.float64)
+    det_ids = df["det_id"].astype(str).to_numpy()
+    nights = np.floor(mjd).astype(np.int64)
+    unique_nights = np.unique(nights)
+    if len(unique_nights) < min_nights:
+        return []
+
+    obs_pos = compute_observer_positions(df, frame="barycentric")
+    u_hat = radec_to_unit_vector(ra, dec)
+    t0 = float(np.mean(mjd))
+    dt = mjd - t0
+
+    best_by_detset: dict[frozenset[str], CandidateLinkage] = {}
+
+    for r0 in r_grid_au:
+        bary_pos = ray_sphere_heliocentric_position(obs_pos, u_hat, r0)
+        valid = np.all(np.isfinite(bary_pos), axis=-1)
+        if np.sum(valid) < min_nights:
+            continue
+
+        bary_ecl = equatorial_to_ecliptic(bary_pos[valid])
+        bary_unit = bary_ecl / np.linalg.norm(bary_ecl, axis=-1, keepdims=True)
+        ref_vec = np.mean(bary_unit, axis=0)
+        tx_v, ty_v = gnomonic_project(bary_unit, ref_vec)
+
+        valid_idx = np.nonzero(valid)[0]
+        finite = np.isfinite(tx_v) & np.isfinite(ty_v)
+        valid_idx = valid_idx[finite]
+        tx_v = tx_v[finite]
+        ty_v = ty_v[finite]
+        dt_v = dt[valid_idx]
+        nights_v = nights[valid_idx]
+
+        # Build per-night KD-trees in gnomonic (tx, ty) arcsec coordinates
+        night_indices: dict[int, np.ndarray] = {}
+        night_pts: dict[int, np.ndarray] = {}
+        night_dt_med: dict[int, float] = {}
+        night_trees: dict[int, cKDTree] = {}
+        for n_val in np.unique(nights_v):
+            mask = nights_v == n_val
+            idx_local = np.nonzero(mask)[0]
+            pts = np.column_stack([tx_v[idx_local], ty_v[idx_local]])
+            night_indices[int(n_val)] = idx_local
+            night_pts[int(n_val)] = pts
+            night_dt_med[int(n_val)] = float(np.median(dt_v[idx_local]))
+            night_trees[int(n_val)] = cKDTree(pts)
+
+        n_list = sorted(night_indices.keys())
+        if len(n_list) < min_nights:
+            continue
+
+        seen_clusters: set[tuple[int, ...]] = set()
+        fitted_this_grid = 0
+
+        # Seed across pairs of nights separated by [min_pair_span_days, max_pair_span_days]
+        for a_pos in range(len(n_list)):
+            na = n_list[a_pos]
+            pts_a = night_pts[na]
+            idx_a = night_indices[na]
+            dt_a = night_dt_med[na]
+
+            for b_pos in range(a_pos + 1, len(n_list)):
+                if fitted_this_grid >= max_candidates_per_grid:
+                    break
+                nb = n_list[b_pos]
+                span_ab = night_dt_med[nb] - dt_a
+                if span_ab < min_pair_span_days or span_ab > max_pair_span_days:
+                    continue
+
+                # Physical escape-velocity barycentric angular rate bound at r0:
+                # omega_esc(r0) = sqrt(2 * GM_SSB) / r0^(3/2) rad/day (with 1.15x grid margin)
+                if max_bary_rate_arcsec_day is None:
+                    omega_max = 1.15 * (np.sqrt(2.0 * GM_SSB_AU3_DAY2) / (r0 ** 1.5)) * ARCSEC_PER_RAD
+                else:
+                    omega_max = max_bary_rate_arcsec_day
+                max_sep = omega_max * span_ab
+                neighbors = night_trees[nb].query_ball_point(pts_a, r=max_sep)
+
+                pair_a_list: list[int] = []
+                pair_b_list: list[int] = []
+                for local_a, nb_list in enumerate(neighbors):
+                    if not nb_list:
+                        continue
+                    for local_b in nb_list:
+                        pair_a_list.append(local_a)
+                        pair_b_list.append(local_b)
+
+                if not pair_a_list:
+                    continue
+
+                pa = np.asarray(pair_a_list, dtype=np.int64)
+                pb = np.asarray(pair_b_list, dtype=np.int64)
+                idx_a_sel = idx_a[pa]
+                idx_b_sel = night_indices[nb][pb]
+
+                # Reject stationary pairs early in gnomonic plane (< 0.5 arcsec/day barycentric? No, KBOs move ~30-140 arcsec/day in barycentric frame!)
+                dt_pair = dt_v[idx_b_sel] - dt_v[idx_a_sel]
+                vx = (tx_v[idx_b_sel] - tx_v[idx_a_sel]) / dt_pair
+                vy = (ty_v[idx_b_sel] - ty_v[idx_a_sel]) / dt_pair
+
+                # Vectorized multi-night KD-tree vote counting across all other nights
+                other_nights = [nk for nk in n_list if nk != na and nk != nb]
+                hit_counts = np.full(len(pa), 2, dtype=np.int32)
+                matched_per_night: dict[int, list[list[int]]] = {}
+
+                for nk in other_nights:
+                    dt_k = night_dt_med[nk] - dt_v[idx_a_sel]
+                    pred_k = np.column_stack(
+                        [tx_v[idx_a_sel] + vx * dt_k, ty_v[idx_a_sel] + vy * dt_k]
+                    )
+                    hits_k = night_trees[nk].query_ball_point(pred_k, r=cluster_tol_arcsec)
+                    matched_per_night[nk] = hits_k
+                    hit_counts += np.fromiter((1 if h else 0 for h in hits_k), dtype=np.int32, count=len(hits_k))
+
+                promising = np.nonzero(hit_counts >= min_nights)[0]
+                for p_i in promising:
+                    if fitted_this_grid >= max_candidates_per_grid:
+                        break
+                    members_local = [int(idx_a_sel[p_i]), int(idx_b_sel[p_i])]
+                    for nk in other_nights:
+                        hits = matched_per_night[nk][p_i]
+                        if hits:
+                            # Take closest single detection on night nk
+                            nk_idx = night_indices[nk][hits]
+                            dt_k_exact = dt_v[nk_idx] - dt_v[idx_a_sel[p_i]]
+                            px = tx_v[idx_a_sel[p_i]] + vx[p_i] * dt_k_exact
+                            py = ty_v[idx_a_sel[p_i]] + vy[p_i] * dt_k_exact
+                            best_h = int(np.argmin(np.hypot(tx_v[nk_idx] - px, ty_v[nk_idx] - py)))
+                            members_local.append(int(nk_idx[best_h]))
+
+                    sel_global = np.sort(valid_idx[np.asarray(members_local, dtype=np.int64)])
+                    if len(np.unique(nights[sel_global])) < min_nights:
+                        continue
+                    arc = float(mjd[sel_global[-1]] - mjd[sel_global[0]])
+                    if arc < min_arc_days:
+                        continue
+
+                    cluster_key = tuple(sel_global.tolist())
+                    if cluster_key in seen_clusters:
+                        continue
+                    seen_clusters.add(cluster_key)
+
+                    # Reject stationary stars/AGN
+                    total_disp = float(
+                        angular_separation_arcsec(
+                            ra[sel_global[0]], dec[sel_global[0]], ra[sel_global[-1]], dec[sel_global[-1]]
+                        )
+                    )
+                    if total_disp < min_sky_motion_arcsec:
+                        continue
+
+                    fitted_this_grid += 1
+                    try:
+                        r_fit, v_fit, epoch_tdb, rms, max_res = fit_barycentric_orbit(
+                            mjd[sel_global], ra[sel_global], dec[sel_global], obs_pos[sel_global], r_init_au=r0
+                        )
+                    except (ValueError, RuntimeError):
+                        continue
+
+                    if rms > max_orbit_rms_arcsec:
+                        continue
+
+                    member_ids = tuple(det_ids[sel_global].tolist())
+                    detset = frozenset(member_ids)
+                    dt_hr = np.diff(mjd[sel_global]) * 24.0
+                    seps = angular_separation_arcsec(
+                        ra[sel_global[:-1]], dec[sel_global[:-1]], ra[sel_global[1:]], dec[sel_global[1:]]
+                    )
+                    pos_dt = dt_hr > 1e-4
+                    mean_rate = float(np.median(seps[pos_dt] / dt_hr[pos_dt])) if np.any(pos_dt) else float("nan")
+
+                    cand = CandidateLinkage(
+                        linkage_id="",
+                        detection_ids=member_ids,
+                        n_detections=len(sel_global),
+                        n_nights=int(len(np.unique(nights[sel_global]))),
+                        arc_days=arc,
+                        r_init_au=float(r0),
+                        rms_arcsec=rms,
+                        max_resid_arcsec=max_res,
+                        epoch_tdb_mjd=epoch_tdb,
+                        r0_au=(float(r_fit[0]), float(r_fit[1]), float(r_fit[2])),
+                        v0_au_day=(float(v_fit[0]), float(v_fit[1]), float(v_fit[2])),
+                        mean_rate_arcsec_hr=mean_rate,
+                    )
+                    prev = best_by_detset.get(detset)
+                    if prev is None or cand.rms_arcsec < prev.rms_arcsec:
+                        best_by_detset[detset] = cand
+
     sorted_cands = sorted(
         best_by_detset.values(),
         key=lambda c: (-c.n_detections, c.rms_arcsec),

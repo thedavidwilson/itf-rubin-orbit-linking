@@ -17,6 +17,9 @@ data/*.csv
 !data/live_candidates.csv
 !data/sweep_summary.csv
 !data/sweep_candidates.csv
+!data/wide_sweep_summary.csv
+!data/wide_sweep_candidates.csv
+!data/wide_sweep_skybot_matches.csv
 .env
 *.json.key
 

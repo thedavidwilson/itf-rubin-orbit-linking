@@ -1,0 +1,3 @@
+object_label,linkage_ids,field,n_detections,n_nights,arc_days,rms_arcsec,skybot_match,skybot_type,skybot_heliodist_au,skybot_v_mag,skybot_offset_arcsec,rubin_mag_range,status
+Object_A,SWP0001;SWP0002;SWP0003;SWP0004,ECL_323,7,5,139.681,0.1026,2025 LU2,KBO>Classical>Main,41.7628,22.69,2.393,i=22.07-22.70 / z=22.31-22.34,Blind recovery of known 2025 KBO (unassociated in Rubin ssObjectId=0)
+Object_B,SWP0005,ECL_326,5,5,15.879,0.0345,2025 LP3,KBO>Classical>Main,41.5776,22.76,6.334,i=22.38-22.48 / r=22.79,Blind recovery of known 2025 KBO (unassociated in Rubin ssObjectId=0)

@@ -16,7 +16,7 @@ from src.data_fetch import (
     load_mpc_itf_cone,
     load_mpc_itf_multi_cone,
 )
-from src.linking import link_heliocentric_tracklets
+from src.linking import link_heliocentric_kdtree, link_heliocentric_tracklets
 from src.null_controls import apply_shifted_sky_null, run_validation_benchmark
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -215,6 +215,20 @@ DEFAULT_SOUTHERN_ECLIPTIC_FIELDS: list[tuple[str, float, float]] = [
     ("CAP_315", 315.0, -17.0),
 ]
 
+# 9 contiguous non-overlapping tiles (radius=1.5 deg -> 7.07 deg^2 each -> 63.6 deg^2 total)
+# along the Southern ecliptic plane (beta ~ 0 deg, Sagittarius-Capricornus-Aquarius)
+WIDE_SOUTHERN_ECLIPTIC_STRIP: list[tuple[str, float, float]] = [
+    ("ECL_309", 309.0, -18.6),
+    ("ECL_312", 312.5, -17.7),
+    ("ECL_316", 316.0, -16.8),
+    ("ECL_319", 319.5, -15.7),
+    ("ECL_323", 323.0, -14.6),
+    ("ECL_326", 326.5, -13.4),
+    ("ECL_330", 330.0, -12.2),
+    ("ECL_333", 333.5, -10.9),
+    ("ECL_337", 337.0, -9.6),
+]
+
 
 def run_sweep_mode(
     fields: list[tuple[str, float, float]] = DEFAULT_SOUTHERN_ECLIPTIC_FIELDS,
@@ -226,6 +240,8 @@ def run_sweep_mode(
     n_null_trials: int = 3,
     use_cached_fink: bool = False,
     fetch_only: bool = False,
+    use_kdtree_intra_rubin: bool = False,
+    summary_prefix: str = "sweep",
     out_dir: Path = DATA_DIR,
     seed: int = 42,
 ) -> int:
@@ -283,9 +299,33 @@ def run_sweep_mode(
             flush=True,
         )
 
-        if len(itf_rep) == 0 or len(link_input) < min_nights:
+        if (not use_kdtree_intra_rubin and len(itf_rep) == 0) or len(link_input) < min_nights:
             cands = []
             null_fp = 0
+        elif use_kdtree_intra_rubin:
+            cands = link_heliocentric_kdtree(
+                link_input,
+                r_grid_au=(18.0, 30.0, 42.0, 58.0),
+                cluster_tol_arcsec=15.0,
+                max_orbit_rms_arcsec=max_orbit_rms_arcsec,
+                min_nights=min_nights,
+                min_arc_days=14.0,
+                min_sky_motion_arcsec=3.0,
+            )
+
+            null_fp = 0
+            for trial in range(n_null_trials):
+                null_df = apply_shifted_sky_null(link_input, seed=seed + 5000 + f_idx * 100 + trial)
+                null_cands = link_heliocentric_kdtree(
+                    null_df,
+                    r_grid_au=(18.0, 30.0, 42.0, 58.0),
+                    cluster_tol_arcsec=15.0,
+                    max_orbit_rms_arcsec=max_orbit_rms_arcsec,
+                    min_nights=min_nights,
+                    min_arc_days=14.0,
+                    min_sky_motion_arcsec=3.0,
+                )
+                null_fp += len(null_cands)
         else:
             cands = link_heliocentric_tracklets(
                 link_input,
@@ -369,13 +409,13 @@ def run_sweep_mode(
         print(f"[sweep] {name} done: candidates={len(cands)}, null_fp={null_fp}/{n_null_trials}", flush=True)
 
     summary_df = pd.DataFrame(summary_rows)
-    summary_df.to_csv(out_dir / "sweep_summary.csv", index=False)
+    summary_df.to_csv(out_dir / f"{summary_prefix}_summary.csv", index=False)
 
     cand_df = pd.DataFrame(all_cand_rows)
-    cand_df.to_csv(out_dir / "sweep_candidates.csv", index=False)
+    cand_df.to_csv(out_dir / f"{summary_prefix}_candidates.csv", index=False)
 
     if ades_parts:
-        export_ades_psv(pd.concat(ades_parts, ignore_index=True), out_dir / "sweep_candidates.psv")
+        export_ades_psv(pd.concat(ades_parts, ignore_index=True), out_dir / f"{summary_prefix}_candidates.psv")
 
     tot_cands = int(summary_df["n_candidates"].sum())
     tot_fp = int(summary_df["n_null_false_positives"].sum())
@@ -396,9 +436,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--mode",
-        choices=["benchmark", "live", "sweep"],
+        choices=["benchmark", "live", "sweep", "wide-sweep"],
         default="benchmark",
-        help="Run offline synthetic benchmark, single-field live pass, or multi-field Southern ecliptic sweep.",
+        help="Run offline synthetic benchmark, single-field live pass, 5-field sweep, or 12-tile 85 deg2 intra-Rubin wide sweep.",
     )
     parser.add_argument("--ra", type=float, default=345.0, help="Target field RA center (deg) for live mode.")
     parser.add_argument("--dec", type=float, default=-6.0, help="Target field Dec center (deg) for live mode.")
@@ -435,6 +475,21 @@ def main(argv: list[str] | None = None) -> int:
             n_null_trials=args.n_null_trials,
             use_cached_fink=args.use_cached_fink,
             fetch_only=args.fetch_only,
+            seed=args.seed,
+        )
+    if args.mode == "wide-sweep":
+        return run_sweep_mode(
+            fields=WIDE_SOUTHERN_ECLIPTIC_STRIP,
+            radius_deg=1.5,
+            itf_radius_deg=2.5,
+            min_year=args.min_year,
+            min_nights=args.min_nights,
+            max_orbit_rms_arcsec=args.max_rms,
+            n_null_trials=args.n_null_trials,
+            use_cached_fink=args.use_cached_fink,
+            fetch_only=args.fetch_only,
+            use_kdtree_intra_rubin=True,
+            summary_prefix="wide_sweep",
             seed=args.seed,
         )
 
