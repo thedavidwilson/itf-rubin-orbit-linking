@@ -11,6 +11,7 @@ import pandas as pd
 from src.astrometry import MPC_OBSERVATORIES
 
 ADES_PSV_COLUMNS: tuple[str, ...] = (
+    "provID",
     "trkSub",
     "mode",
     "stn",
@@ -124,7 +125,8 @@ def export_ades_psv(
         )
 
         for _, row in grp.sort_values("mjd_utc").iterrows():
-            trk_sub = str(row["trkSub"])[:7]
+            prov_id = str(row.get("provID", "")).strip()
+            trk_sub = str(row["trkSub"])[:7] if pd.notna(row["trkSub"]) else ""
             mode = str(row.get("mode", "CCD"))
             obs_time = mjd_utc_to_ades_isot(float(row["mjd_utc"]))
             ra_str = f"{float(row['ra_deg']):10.6f}"
@@ -145,6 +147,7 @@ def export_ades_psv(
             notes = str(row.get("notes", ""))
 
             fields = [
+                prov_id,
                 trk_sub,
                 mode,
                 stn_str,

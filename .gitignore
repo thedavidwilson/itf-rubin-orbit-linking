@@ -29,6 +29,7 @@ data/*.csv
 !data/deep_hunt_verified_tnos.csv
 !data/fresh_2026_summary.csv
 !data/fresh_2026_candidates.csv
+!data/mpc_22_tno_nbody_summary.csv
 .env
 *.json.key
 

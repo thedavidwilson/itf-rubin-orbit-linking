@@ -24,6 +24,7 @@ from astropy.coordinates import (
     UnitSphericalRepresentation,
     angular_separation as astropy_angular_separation,
     get_body_barycentric,
+    get_body_barycentric_posvel,
 )
 from astropy.time import Time
 import astropy.units as u
@@ -251,6 +252,95 @@ def propagate_orbit_rebound(
     return r_out, v_out
 
 
+# IAU 2015 reciprocal solar-to-planet mass ratios (Sun + 8 major planets for REBOUND N-body)
+PLANET_MASSES_MSUN: Mapping[str, float] = {
+    "mercury": 1.0 / 6_023_600.0,
+    "venus": 1.0 / 408_523.71,
+    "earth": 1.0 / 328_900.56,  # Earth-Moon barycenter mass ratio
+    "mars": 1.0 / 3_098_708.0,
+    "jupiter": 1.0 / 1_047.3486,
+    "saturn": 1.0 / 3_497.898,
+    "uranus": 1.0 / 22_902.98,
+    "neptune": 1.0 / 19_412.24,
+}
+
+
+def propagate_orbit_rebound_nbody(
+    r0_au: np.ndarray,
+    v0_au_day: np.ndarray,
+    epoch_tdb_mjd: float,
+    dt_days: np.ndarray | float,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Propagate a barycentric ICRS state vector with full Sun + 8-planet N-body gravity.
+
+    Initializes the Sun and all 8 major planets from ``astropy.coordinates.get_body_barycentric_posvel``
+    at ``epoch_tdb_mjd`` and integrates the massless test particle with REBOUND's IAS15
+    15th-order Gauss-Radau adaptive integrator.
+    """
+    r0 = np.asarray(r0_au, dtype=np.float64)
+    v0 = np.asarray(v0_au_day, dtype=np.float64)
+    dts = np.atleast_1d(np.asarray(dt_days, dtype=np.float64))
+
+    t_ep = Time(float(epoch_tdb_mjd), format="mjd", scale="tdb")
+    body_states: list[tuple[float, np.ndarray, np.ndarray]] = []
+    sun_p, sun_v = get_body_barycentric_posvel("sun", t_ep)
+    body_states.append(
+        (1.0, sun_p.xyz.to_value(u.au), sun_v.xyz.to_value(u.au / u.day))
+    )
+    for name, mass in PLANET_MASSES_MSUN.items():
+        bp, bv = get_body_barycentric_posvel(name, t_ep)
+        body_states.append(
+            (mass, bp.xyz.to_value(u.au), bv.xyz.to_value(u.au / u.day))
+        )
+
+    def _make_nbody_sim() -> rebound.Simulation:
+        sim = rebound.Simulation()
+        sim.G = GM_SUN_AU3_DAY2
+        sim.integrator = "ias15"
+        for m, pos, vel in body_states:
+            sim.add(
+                m=m,
+                x=float(pos[0]), y=float(pos[1]), z=float(pos[2]),
+                vx=float(vel[0]), vy=float(vel[1]), vz=float(vel[2]),
+            )
+        sim.add(
+            m=0.0,
+            x=float(r0[0]), y=float(r0[1]), z=float(r0[2]),
+            vx=float(v0[0]), vy=float(v0[1]), vz=float(v0[2]),
+        )
+        return sim
+
+    test_idx = len(body_states)
+    r_out = np.empty((len(dts), 3), dtype=np.float64)
+    v_out = np.empty((len(dts), 3), dtype=np.float64)
+
+    for idx in np.nonzero(dts == 0.0)[0]:
+        r_out[idx] = r0
+        v_out[idx] = v0
+
+    pos_idx = np.nonzero(dts > 0.0)[0]
+    if len(pos_idx) > 0:
+        order = pos_idx[np.argsort(dts[pos_idx])]
+        sim = _make_nbody_sim()
+        for idx in order:
+            sim.integrate(float(dts[idx]), exact_finish_time=1)
+            p = sim.particles[test_idx]
+            r_out[idx] = (p.x, p.y, p.z)
+            v_out[idx] = (p.vx, p.vy, p.vz)
+
+    neg_idx = np.nonzero(dts < 0.0)[0]
+    if len(neg_idx) > 0:
+        order = neg_idx[np.argsort(-dts[neg_idx])]
+        sim = _make_nbody_sim()
+        for idx in order:
+            sim.integrate(float(dts[idx]), exact_finish_time=1)
+            p = sim.particles[test_idx]
+            r_out[idx] = (p.x, p.y, p.z)
+            v_out[idx] = (p.vx, p.vy, p.vz)
+
+    return r_out, v_out
+
+
 def predict_astrometry_with_light_time(
     r0_au: np.ndarray,
     v0_au_day: np.ndarray,
@@ -259,10 +349,12 @@ def predict_astrometry_with_light_time(
     obs_pos_au: np.ndarray,
     gm: float = GM_SSB_AU3_DAY2,
     n_iter: int = 4,
+    nbody: bool = False,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Predict topocentric ICRS (RA, Dec) and range (AU) with iterative light-travel time.
 
-    Uses REBOUND (IAS15) for barycentric orbital propagation and iteratively solves
+    Uses REBOUND (IAS15) in either barycentric two-body (``nbody=False``) or full
+    Sun + 8-planet N-body mode (``nbody=True``), iteratively solving
     ``t_emit = t_obs - ||r_target(t_emit) - r_obs(t_obs)|| / c``.
     """
     obs_tdb = utc_mjd_to_tdb_mjd(obs_mjd_utc)
@@ -270,15 +362,22 @@ def predict_astrometry_with_light_time(
     if obs_pos.shape != (len(obs_tdb), 3):
         raise ValueError(f"obs_pos_au must have shape ({len(obs_tdb)}, 3), got {obs_pos.shape}.")
 
+    def _prop(dt_arr: np.ndarray) -> np.ndarray:
+        if nbody:
+            rt, _ = propagate_orbit_rebound_nbody(r0_au, v0_au_day, epoch_tdb_mjd, dt_arr)
+            return rt
+        rt, _ = propagate_orbit_rebound(r0_au, v0_au_day, dt_arr, gm=gm)
+        return rt
+
     dt = obs_tdb - epoch_tdb_mjd
-    r_target, _ = propagate_orbit_rebound(r0_au, v0_au_day, dt, gm=gm)
+    r_target = _prop(dt)
     rho_vec = r_target - obs_pos
     delta_au = np.linalg.norm(rho_vec, axis=-1)
 
     for _ in range(n_iter):
         light_time_days = delta_au / C_AU_PER_DAY
         dt_emit = (obs_tdb - light_time_days) - epoch_tdb_mjd
-        r_target, _ = propagate_orbit_rebound(r0_au, v0_au_day, dt_emit, gm=gm)
+        r_target = _prop(dt_emit)
         rho_vec = r_target - obs_pos
         delta_au = np.linalg.norm(rho_vec, axis=-1)
 

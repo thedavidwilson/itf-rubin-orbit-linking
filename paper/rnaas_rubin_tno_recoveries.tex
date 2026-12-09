@@ -1,0 +1,83 @@
+\documentclass[RNAAS]{aastex631}
+
+\usepackage{amsmath}
+\usepackage{booktabs}
+
+\shorttitle{Blind Recovery of 22 TNOs in Rubin Orphan Alerts}
+\shortauthors{Wilson}
+
+\begin{document}
+
+\title{Blind Second-Opposition Recovery of 22 Trans-Neptunian Objects from Unassociated Rubin Observatory Alerts}
+
+\author{David Wilson}
+\affiliation{Independent Researcher}
+
+\begin{abstract}
+We report the blind recovery of 22 known 2025 Trans-Neptunian Objects (TNOs) from 504,567 unassociated (\texttt{ssObjectId == 0}) Vera C. Rubin Observatory (\texttt{X05}) alerts distributed by the Fink broker across 261.5\,deg$^2$ of the Southern ecliptic. Using a barycentric gnomonic KD-tree linker paired with full Sun plus eight-planet \texttt{REBOUND} (\texttt{IAS15}) orbital refinement and iterative light-travel time, we extract 111 unique \texttt{X05} astrometric observations spanning 13.0 to 139.7 days with a median full N-body root-mean-square (RMS) residual of 41.7\,mas. All 22 objects are flagged ``TNO: Very desirable'' by the Minor Planet Center, including five line-of-variation recoveries offset by 0.4\arcmin{} to 2.1\arcmin{} from their 2025 ephemerides (\texttt{2025 OO737} at 2.12\arcmin{} and \texttt{2025 OU344} at 1.57\arcmin{}). Shifted-sky null controls yield 0 false positives across 62 trials under our bound-orbit and five-night thresholds.
+\end{abstract}
+
+\keywords{Trans-Neptunian objects (1705) --- Kuiper belt (893) --- Astrometry (80) --- Orbit determination (1175)}
+
+\section{Introduction}
+
+The Vera C. Rubin Observatory Legacy Survey of Space and Time \citep[LSST;][]{Ivezic2019} emits public nightly difference-image alerts through community brokers such as Fink \citep{Moller2021}. While Rubin's prompt pipeline associates detections of well-determined Solar System bodies (\texttt{ssObjectId != 0}), recently discovered 2025 Trans-Neptunian Objects (TNOs) with short single-opposition arcs (40--145 days) can drift by tens of arcseconds to several arcminutes along their orbital line of variation (LOV) by their 2026 second opposition. Those drifted detections enter the public stream as unassociated orphan alerts (\texttt{ssObjectId == 0}), risking the loss of valuable second-opposition recovery astrometry.
+
+Heliocentric orbit-plane linking \citep[e.g., THOR;][]{Moeyens2021} removes Earth's parallactic reflex loop by projecting detections onto trial barycentric distances, collapsing multi-night outer-Solar-System trajectories into nearly linear tracks. Here we apply a laptop-scale KD-tree heliocentric linker and \texttt{REBOUND} \citep{Rein2015} N-body refinement to 37 Southern ecliptic tiles (261.5\,deg$^2$) of live 2026 Rubin \texttt{X05} orphan alerts and Minor Planet Center (MPC) Isolated Tracklet File (ITF) detections.
+
+\section{Data and Method}
+
+We queried the Fink LSST REST API (\texttt{/api/v1/conesearch}) across 37 non-overlapping 1.5\arcdeg{}-radius tiles (7.07\,deg$^2$ per tile, 261.5\,deg$^2$ total) spanning Aquarius, Capricornus, Pisces, and Scorpius, retrieving 504,567 alerts with \texttt{ssObjectId == 0}. Rubin timestamps (\texttt{midpointMjdTai}) are converted from International Atomic Time (TAI) to Coordinated Universal Time (UTC) and Barycentric Dynamical Time (TDB) using \texttt{Astropy} \citep{Astropy2022}, accounting for the 37\,s TAI--UTC leap-second offset. Fluxes (\texttt{psfFlux}, in nJy) are converted to AB magnitudes, and negative-flux difference-image dipoles are excluded during photometric vetting.
+
+For each tile, topocentric \texttt{X05} observer positions are computed in the International Celestial Reference System (ICRS) relative to the Solar System Barycenter. Detections are intersected with trial barycentric distance spheres $r_0 \in \{18, 30, 42, 58\}\,\mathrm{AU}$, rotated into \texttt{BarycentricMeanEcliptic}, and projected onto a gnomonic tangent plane. Per-night \texttt{scipy.spatial.cKDTree} indices seed slow-mover pairs separated by 2--18 days within the physical barycentric escape-velocity angular rate bound $\omega_{\max}(r_0) = 1.15 \sqrt{2\,GM_{\mathrm{SSB}}} / r_0^{3/2}$. Candidate tracks hitting $\ge 4$ distinct nights ($\ge 10$--14 day arc, total sky displacement $\ge 3\arcsec{}$, magnitude scatter $\sigma_m \le 0.35$) are refined with Levenberg--Marquardt least squares using \texttt{REBOUND}'s \texttt{IAS15} integrator with iterative light-travel time and an explicit bound-orbit cut ($v \le 1.05\,v_{\mathrm{esc}}$). Surviving linkages are re-fitted with full Sun plus eight-planet N-body gravity initialized from \texttt{Astropy} barycentric ephemerides and cross-checked against the daily MPC MPChecker database (1,601,078 objects).
+
+To measure the empirical false-positive rate directly on real alert density, we ran per-night shifted-sky null controls that break cross-night orbital coherence while preserving intra-night geometry and local alert density. Across 50 five-night trials (176.7\,deg$^2$) and 12 bound-orbit four-night trials (84.8\,deg$^2$, including Galactic-plane Scorpius with up to 65,924 alerts per tile), the shifted-sky null controls produced 0 false positives (0/62 trials).
+
+\section{Results}
+
+Across the 261.5\,deg$^2$ footprint, every bound, positive-flux linkage recovered blindly from the 504,567 Rubin \texttt{X05} orphan alerts matches a genuine 2025 TNO flagged ``TNO: Very desirable'' by the MPC (Table~\ref{tab:tnos} and Figure~\ref{fig:summary}). In total we recover 22 distinct TNOs ($V = 22.1$--23.6) comprising 111 unique \texttt{X05} observations with a median full eight-planet N-body astrometric RMS of 41.7\,mas (range 11.1--125.7\,mas).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{../figures/22_tno_recoveries_summary.png}
+\caption{(a) Surveyed Rubin \texttt{X05} footprint in Aquarius, Capricornus, and Pisces (1.5\arcdeg{} tiles) with the 22 recovered TNOs; red stars mark the five large-offset LOV recoveries ($\ge 0.4\arcmin{}$). (b) June--November 2026 sky track of \texttt{2025 LU2} (7 detections over 139.7 days, capturing its prograde turnaround) overlaid with our full eight-planet \texttt{REBOUND} N-body fit (96.9\,mas RMS). (c) Distribution of full N-body astrometric RMS residuals across all 22 TNOs (median 41.7\,mas).}
+\label{fig:summary}
+\end{figure*}
+
+Highlights include a 139.7-day, 7-detection arc for \texttt{2025 LU2} ($r = 41.73$\,AU, 96.9\,mas RMS) capturing its retrograde-to-prograde turnaround, a 6-night recovery of the 56.6\,AU detached TNO \texttt{2025 NY190} (27.9\,mas RMS), and five large-offset LOV recoveries where Rubin's prompt matcher lost the object: \texttt{2025 OO737} (2.12\arcmin{} offset, 29.0\,mas RMS, 46.54\,AU), \texttt{2025 OU344} (1.57\arcmin{}, 34.6\,mas), \texttt{2025 OK344} (0.76\arcmin{}, 11.1\,mas), \texttt{2025 OV342} (0.54\arcmin{}, 31.9\,mas), and \texttt{2025 NC193} (0.45\arcmin{}, 125.7\,mas). Visual inspection of 30\arcsec{}$\times$30\arcsec{} Fink Science and Difference cutouts for \texttt{2025 OO737}, \texttt{2025 MY350}, and \texttt{2025 NL190} confirms clean, unblended point-spread functions on all 16 epochs. All 111 deduplicated observations are exported in MPC ADES PSV v2022 format (\texttt{data/mpc\_22\_tno\_recoveries.psv}) in the project repository.
+
+\begin{deluxetable*}{llcccccc}
+\tablecaption{Full Eight-Planet N-Body Summary of 22 Blind TNO Recoveries in Rubin \texttt{X05} Orphan Alerts\label{tab:tnos}}
+\tablehead{
+\colhead{MPC Designation} & \colhead{Tile} & \colhead{$N_{\mathrm{det}}$ ($N_{\mathrm{n}}$)} & \colhead{Arc (d)} & \colhead{$r_{\mathrm{bary}}$ (AU)} & \colhead{N-Body RMS (mas)} & \colhead{MPC $V$} & \colhead{MPC Offset (\arcmin{})}
+}
+\startdata
+2025 OF345 & ECL\_309  & 6 (4) &  16.92 & 42.31 &  17.2 & 22.1 & 0.10 \\
+2025 LU2   & ECL\_323  & 7 (5) & 139.68 & 41.73 &  96.9 & 22.8 & 0.04 \\
+2025 LP3   & ECL\_326  & 5 (5) &  15.88 & 42.56 &  34.5 & 22.8 & 0.11 \\
+2025 LM2   & ECL\_326  & 4 (4) &  15.88 & 38.21 &  40.1 & 23.4 & 0.00 \\
+2025 MS350 & ECL\_330  & 5 (4) &  14.94 & 34.82 &  44.0 & 23.4 & 0.22 \\
+2025 MQ350 & ECL\_330  & 4 (4) &  17.93 & 27.97 &  17.2 & 23.1 & 0.22 \\
+2025 NM192 & ECL\_337  & 6 (4) &  14.95 & 41.95 & 119.8 & 23.2 & 0.10 \\
+2025 MA351 & ECLN\_326 & 5 (5) &  14.94 & 33.63 &  43.4 & 23.0 & 0.04 \\
+2025 OO737 & ECLN\_330 & 5 (5) &  14.94 & 46.54 &  29.0 & 23.5 & 2.12 \\
+2025 LF3   & ECLS\_319 & 6 (4) &  17.02 & 36.78 &  97.2 & 23.0 & 0.00 \\
+2025 MY350 & ECLS\_326 & 5 (5) &  15.88 & 36.76 &  22.9 & 23.2 & 0.10 \\
+2025 OV342 & ECLS\_330 & 7 (4) &  17.98 & 33.42 &  31.9 & 22.6 & 0.54 \\
+2025 OK344 & ECLS\_330 & 4 (4) &  17.93 & 46.83 &  11.1 & 23.2 & 0.76 \\
+2025 NL190 & ECLS\_333 & 6 (5) &  17.93 & 39.62 &  74.6 & 23.2 & 0.14 \\
+2025 NL189 & ECLS\_333 & 4 (4) &  17.93 & 35.82 &  21.7 & 23.3 & 0.22 \\
+2025 NC193 & ECLS\_333 & 5 (4) &  17.93 & 41.71 & 125.7 & 23.6 & 0.45 \\
+2025 NL549 & ECLS\_337 & 4 (4) &  17.94 & 37.76 &  52.2 & 23.5 & 0.22 \\
+2025 NY190 & ECLS\_340 & 6 (6) &  17.94 & 56.64 &  27.9 & 23.3 & 0.22 \\
+2025 NE194 & PSC\_350S & 5 (5) &  13.96 & 42.09 &  76.2 & 23.4 & 0.00 \\
+2025 OU344 & PSC\_350S & 4 (4) &  13.99 & 41.36 &  34.6 & 23.3 & 1.57 \\
+2025 NE192 & PSC\_350S & 4 (4) &  13.98 & 45.59 &  60.6 & 23.0 & 0.00 \\
+2025 NB192 & PSC\_350S & 4 (4) &  12.96 & 42.91 &  73.9 & 22.8 & 0.00 \\
+\enddata
+\end{deluxetable*}
+
+\bibliography{references}
+\bibliographystyle{aasjournal}
+
+\end{document}

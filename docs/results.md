@@ -85,7 +85,9 @@ Expanding outside the 2025 Aquarius–Capricornus core into **Scorpius** (`SCO_2
 * **`2025 NE192`** (`PSC_350S`, 4 nights, `0.0606"` RMS, `V = 23.0`)
 * **`2025 NB192`** (`PSC_350S`, 4 nights, `0.0739"` RMS, `V = 22.8`)
 
-This brings the full 37-tile (**261.5 deg² / 504,567 Rubin `X05` alerts**) master catalog in [`../data/deep_hunt_verified_tnos.csv`](../data/deep_hunt_verified_tnos.csv) to **22 / 22 (100% pure) verified blind second-opposition TNO recoveries**, every one flagged `TNO : Very desirable` by the Minor Planet Center.
+This brings the full 37-tile (**261.5 deg² / 504,567 Rubin `X05` alerts**) master catalog in [`../data/mpc_22_tno_nbody_summary.csv`](../data/mpc_22_tno_nbody_summary.csv) and [`../data/mpc_22_tno_recoveries.psv`](../data/mpc_22_tno_recoveries.psv) to **22 / 22 (100% pure) verified blind second-opposition TNO recoveries** (111 unique `X05` observations, median full Sun + 8-planet N-body RMS = **41.7 mas**), every one flagged `TNO : Very desirable` by the Minor Planet Center.
+
+![22 Verified TNO Recoveries Summary](../figures/22_tno_recoveries_summary.png)
 
 ---
 

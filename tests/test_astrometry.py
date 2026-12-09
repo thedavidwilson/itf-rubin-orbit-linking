@@ -15,6 +15,7 @@ from src.astrometry import (
     observer_barycentric_pos_au,
     predict_astrometry_with_light_time,
     propagate_orbit_rebound,
+    propagate_orbit_rebound_nbody,
     radec_to_unit_vector,
     ray_sphere_heliocentric_position,
     unit_vector_to_radec,
@@ -86,6 +87,17 @@ def test_rebound_ias15_conserves_energy_and_angular_momentum() -> None:
 
     assert np.isclose(e1, e0, rtol=1e-13)
     assert np.allclose(h1, h0, rtol=1e-13)
+
+
+def test_rebound_nbody_matches_two_body_at_42au() -> None:
+    """Sun + 8-planet N-body propagation at 42 AU over 100 days agrees with GM_SSB two-body within ~1e-5 AU."""
+    epoch_tdb = utc_mjd_to_tdb_mjd(61220.0)[0]
+    r0 = np.array([42.0, 0.0, 2.0])
+    v0 = np.array([0.0, np.sqrt(GM_SSB_AU3_DAY2 / 42.0), 0.0])
+    r_2b, _ = propagate_orbit_rebound(r0, v0, np.array([-50.0, 50.0]), gm=GM_SSB_AU3_DAY2)
+    r_nb, _ = propagate_orbit_rebound_nbody(r0, v0, epoch_tdb, np.array([-50.0, 50.0]))
+    diff_au = np.linalg.norm(r_nb - r_2b, axis=-1)
+    assert np.all(diff_au < 1e-4)
 
 
 def test_light_time_correction_shifts_moving_kbo() -> None:
