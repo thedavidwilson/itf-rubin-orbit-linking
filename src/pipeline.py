@@ -250,6 +250,23 @@ OFF_ECLIPTIC_DISCOVERY_STRIP: list[tuple[str, float, float]] = [
     ("ECLS_340", 340.5, -11.7),
 ]
 
+# 12 fresh 2026 tiles outside the 2025 Aquarius-Capricornus commissioning core (84.8 deg^2):
+# 6 tiles in Scorpius (RA 238-255.5 deg) + 6 tiles in Pisces / Eastern Aquarius (RA 344-358 deg)
+FRESH_2026_DISCOVERY_STRIP: list[tuple[str, float, float]] = [
+    ("SCO_238", 238.0, -19.8),
+    ("SCO_241", 241.5, -20.5),
+    ("SCO_245", 245.0, -21.2),
+    ("SCO_248", 248.5, -21.8),
+    ("SCO_252", 252.0, -22.3),
+    ("SCO_255", 255.5, -22.7),
+    ("PSC_344", 344.0, -6.8),
+    ("PSC_347", 347.5, -5.4),
+    ("PSC_351", 351.0, -3.9),
+    ("PSC_354", 354.5, -2.4),
+    ("PSC_358", 358.0, -0.9),
+    ("PSC_350S", 350.0, -9.5),
+]
+
 
 def run_sweep_mode(
     fields: list[tuple[str, float, float]] = DEFAULT_SOUTHERN_ECLIPTIC_FIELDS,
@@ -257,6 +274,7 @@ def run_sweep_mode(
     itf_radius_deg: float = 2.0,
     min_year: int = 2024,
     min_nights: int = 5,
+    min_arc_days: float = 14.0,
     max_orbit_rms_arcsec: float = 0.50,
     cluster_tol_arcsec: float = 15.0,
     max_mag_std: float | None = None,
@@ -337,7 +355,7 @@ def run_sweep_mode(
                 cluster_tol_arcsec=cluster_tol_arcsec,
                 max_orbit_rms_arcsec=max_orbit_rms_arcsec,
                 min_nights=min_nights,
-                min_arc_days=14.0,
+                min_arc_days=min_arc_days,
                 min_sky_motion_arcsec=3.0,
                 max_mag_std=max_mag_std,
             )
@@ -351,7 +369,7 @@ def run_sweep_mode(
                     cluster_tol_arcsec=cluster_tol_arcsec,
                     max_orbit_rms_arcsec=max_orbit_rms_arcsec,
                     min_nights=min_nights,
-                    min_arc_days=14.0,
+                    min_arc_days=min_arc_days,
                     min_sky_motion_arcsec=3.0,
                     max_mag_std=max_mag_std,
                 )
@@ -466,9 +484,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--mode",
-        choices=["benchmark", "live", "sweep", "wide-sweep", "discovery-hunt", "deep-hunt"],
+        choices=["benchmark", "live", "sweep", "wide-sweep", "discovery-hunt", "deep-hunt", "fresh-2026"],
         default="benchmark",
-        help="Run benchmark, single-field live, 5-field sweep, 9-tile wide-sweep, 16-tile discovery-hunt, or 25-tile 4-night deep-hunt.",
+        help="Run benchmark, live, sweep, wide-sweep, discovery-hunt, deep-hunt, or fresh-2026 (Scorpius + Pisces).",
     )
     parser.add_argument("--ra", type=float, default=345.0, help="Target field RA center (deg) for live mode.")
     parser.add_argument("--dec", type=float, default=-6.0, help="Target field Dec center (deg) for live mode.")
@@ -552,6 +570,24 @@ def main(argv: list[str] | None = None) -> int:
             fetch_only=False,
             use_kdtree_intra_rubin=True,
             summary_prefix="deep_hunt",
+            seed=args.seed,
+        )
+    if args.mode == "fresh-2026":
+        return run_sweep_mode(
+            fields=FRESH_2026_DISCOVERY_STRIP,
+            radius_deg=1.5,
+            itf_radius_deg=2.5,
+            min_year=args.min_year,
+            min_nights=4,
+            min_arc_days=10.0,
+            max_orbit_rms_arcsec=0.15,
+            cluster_tol_arcsec=8.0,
+            max_mag_std=0.35,
+            n_null_trials=1,
+            use_cached_fink=args.use_cached_fink,
+            fetch_only=args.fetch_only,
+            use_kdtree_intra_rubin=True,
+            summary_prefix="fresh_2026",
             seed=args.seed,
         )
 

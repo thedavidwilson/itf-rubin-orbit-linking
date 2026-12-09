@@ -76,7 +76,20 @@ Lowering `min_nights` from 5 to 4 while tightening `max_rms = 0.15"`, `cluster_t
 
 ---
 
-## 5. Caveats & Next Steps
+## 5. Fresh-2026 Scorpius & Pisces Sweep (`84.8 deg²`, 12 New Tiles, `206,118` Alerts)
 
-* **18 / 18 real-sky purity across 176.7 deg²:** Every bound, positive-flux linkage recovered across 298,449 Rubin `X05` orphan alerts is a confirmed 2025 TNO (`V = 22.1–23.6`) flagged `TNO : Very desirable` by the MPC, demonstrating that Rubin's 2025–2026 TNO catalog is already highly complete to `V ~ 23.6` in this Aquarius–Capricornus strip. Reaching genuinely unclaimed TNOs requires either deeper coadd/shift-and-stack (`V > 24.0`) or sweeping fresh 2026 Rubin fields outside the 2025 commissioning footprint.
+Expanding outside the 2025 Aquarius–Capricornus core into **Scorpius** (`SCO_238`–`SCO_255`) and **Pisces / Eastern Aquarius** (`PSC_344`–`PSC_358`, `PSC_350S`; [`../data/fresh_2026_summary.csv`](../data/fresh_2026_summary.csv)) with the bound-orbit (`v <= 1.05 v_esc`) and finite-magnitude guardrails enabled (`min_nights = 4`, `min_arc_days = 10.0`, `RMS <= 0.15"`, `mag_std <= 0.35`) achieved **0 / 12** shifted-sky null false positives (even in Galactic-plane Scorpius with 65,924 alerts in a single tile) and recovered **4 additional October–November 2026 TNOs** in `PSC_350S` ([`../data/fresh_2026_candidates.psv`](../data/fresh_2026_candidates.psv), [`../data/fresh_2026_mpchecker.txt`](../data/fresh_2026_mpchecker.txt)):
+
+* **`2025 NE194`** (`PSC_350S`, 5 nights, `0.0762"` RMS, `V = 23.4`)
+* **`2025 OU344`** (`PSC_350S`, 4 nights, **`0.0346"` RMS**, `V = 23.3`, **`1.6'` (`94"`) off-ephemeris LOV recovery**)
+* **`2025 NE192`** (`PSC_350S`, 4 nights, `0.0606"` RMS, `V = 23.0`)
+* **`2025 NB192`** (`PSC_350S`, 4 nights, `0.0739"` RMS, `V = 22.8`)
+
+This brings the full 37-tile (**261.5 deg² / 504,567 Rubin `X05` alerts**) master catalog in [`../data/deep_hunt_verified_tnos.csv`](../data/deep_hunt_verified_tnos.csv) to **22 / 22 (100% pure) verified blind second-opposition TNO recoveries**, every one flagged `TNO : Very desirable` by the Minor Planet Center.
+
+---
+
+## 6. Caveats & Next Steps
+
+* **22 / 22 real-sky purity across 261.5 deg²:** Every bound, positive-flux linkage recovered across 504,567 Rubin `X05` orphan alerts is a confirmed 2025 TNO (`V = 22.1–23.6`) flagged `TNO : Very desirable` by the MPC—demonstrating both high completeness of Rubin's 2025–2026 TNO catalog to `V ~ 23.6` and a systematic gap in Rubin's prompt `ssObjectId` association for second-opposition TNOs whose ephemerides drifted up to `2.1'`.
 * **Two-body vs. full N-body planetary perturbations:** The current pipeline uses `rebound` (`IAS15`) in the barycentric `GM_SSB` two-body approximation, which is accurate to sub-arcsecond precision over multi-month arcs for objects beyond 15 AU. Multi-year linkages or Centaurs passing close to giant planets should include full planetary perturbations in `rebound` (or `assist` / `Find_Orb` on Linux/macOS) prior to official MPC ADES submission.

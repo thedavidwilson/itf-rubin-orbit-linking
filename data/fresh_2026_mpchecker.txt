@@ -1,0 +1,31 @@
+=== SWP0001 (PSC_350S, n=5, RMS=0.0762", rate=1.265"/hr, RA=350.948478, Dec=-9.933615) ===
+Object designation         R.A.      Decl.     V       Offsets     Motion/hr   Orbit  Further observations?
+                           h  m  s     &#176;  '  "        R.A.   Decl.  Mot.   PA          Comment (Elong/Decl/V at date 1)
+
+         2025 NE194      23 23 47.7 -09 56 00  23.4   0.0E   0.0N    1.9 255.8   145d  TNO : Very desirable between 2026 Dec.  9-2027 Feb. 7.  ( 90.3,-09.9,23.4)
+(297175) 2010 VF169      23 23 53.9 -09 55 33  21.0   1.6E   0.5N    9.5 278.5    18o  None needed at this time.
+(599816) 2010 VB254      23 23 41.5 -09 52 35  21.9   1.5W   3.4N    7.2 275.0    13o  None needed at this time.
+
+=== SWP0002 (PSC_350S, n=4, RMS=0.0346", rate=1.296"/hr, RA=350.613831, Dec=-8.709921) ===
+Object designation         R.A.      Decl.     V       Offsets     Motion/hr   Orbit  Further observations?
+                           h  m  s     &#176;  '  "        R.A.   Decl.  Mot.   PA          Comment (Elong/Decl/V at date 1)
+
+(527993) 2008 EC118      23 22 26.3 -08 43 22  22.2   0.2W   0.8S    8.4 227.4    10o  None needed at this time.
+         2025 OU344      23 22 21.6 -08 43 20  23.3   1.4W   0.7S    1.9 252.9    58d  TNO : Very desirable between 2026 Dec.  9-2027 Feb. 7.  ( 90.5,-08.7,23.3)
+(580260) 2015 BT176      23 22 23.3 -08 40 35  22.8   1.0W   2.0N   10.2 275.1    10o  None needed at this time.
+
+=== SWP0003 (PSC_350S, n=4, RMS=0.0606", rate=1.219"/hr, RA=350.189689, Dec=-8.994917) ===
+Object designation         R.A.      Decl.     V       Offsets     Motion/hr   Orbit  Further observations?
+                           h  m  s     &#176;  '  "        R.A.   Decl.  Mot.   PA          Comment (Elong/Decl/V at date 1)
+
+         2025 NE192      23 20 45.7 -08 59 41  23.0   0.0E   0.0N    1.7 254.0   145d  TNO : Very desirable between 2026 Dec.  9-2027 Feb. 7.  ( 90.0,-09.0,23.0)
+
+=== SWP0004 (PSC_350S, n=4, RMS=0.0739", rate=1.269"/hr, RA=349.513071, Dec=-10.330916) ===
+Object designation         R.A.      Decl.     V       Offsets     Motion/hr   Orbit  Further observations?
+                           h  m  s     &#176;  '  "        R.A.   Decl.  Mot.   PA          Comment (Elong/Decl/V at date 1)
+
+         2025 NB192      23 18 03.3 -10 19 51  22.8   0.0E   0.0N    1.8 255.7   143d  TNO : Very desirable between 2026 Dec.  9-2027 Feb. 7.  ( 88.9,-10.3,22.9)
+         2017 SL185      23 17 56.3 -10 18 27  22.3   1.7W   1.4N    3.0 310.6     7o  Very desirable between 2026 Dec.  9-2027 Jan. 8.  ( 94.9,-07.3,23.0)
+(693011) 2015 DS51       23 17 53.4 -10 17 56  22.7   2.4W   1.9N   12.6 294.5     8o  None needed at this time.
+(103203) 1999 XM251      23 17 55.8 -10 16 52  19.5   1.8W   3.0N   20.0  42.9    19o  None needed at this time.
+         2015 FE451      23 17 58.6 -10 15 28  22.2   1.1W   4.4N   27.5 172.4     7o  Very desirable between 2026 Dec.  9-2027 Jan. 8.  ( 94.7,-12.5,23.1)

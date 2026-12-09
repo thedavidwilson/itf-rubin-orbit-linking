@@ -381,12 +381,38 @@ def run_vet_swp0041() -> int:
     return 0
 
 
+def run_vet_fresh_step() -> int:
+    """Query official MPC MPChecker on all 4 October-November 2026 PSC_350S candidates."""
+    df = pd.read_csv(DATA_DIR / "fresh_2026_candidates.csv")
+    blocks: list[str] = []
+    for _, r in df.iterrows():
+        res = query_mpc_mpchecker(
+            float(r["ra_first_deg"]),
+            float(r["dec_first_deg"]),
+            float(r["mjd_first_utc"]),
+            radius_arcmin=5.0,
+        )
+        hdr = (
+            f"=== {r['linkage_id']} ({r['field']}, n={r['n_nights']}, RMS={r['rms_arcsec']}\", "
+            f"rate={r['mean_rate_arcsec_hr']}\"/hr, RA={r['ra_first_deg']}, Dec={r['dec_first_deg']}) ==="
+        )
+        top_lines = "\n".join(res.splitlines()[:8])
+        print(f"{hdr}\n{top_lines}\n", flush=True)
+        blocks.append(f"{hdr}\n{res}\n")
+
+    out_path = DATA_DIR / "fresh_2026_mpchecker.txt"
+    out_path.write_text("\n".join(blocks), encoding="utf-8")
+    print(f"[vet] Saved fresh-2026 MPChecker results to {out_path}", flush=True)
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Vet unclaimed KBO candidates via MPC MPChecker and Fink cutouts.")
     parser.add_argument("--fetch", action="store_true", help="Fetch MPChecker tables and Fink cutouts.")
     parser.add_argument("--plot", action="store_true", help="Generate cutout vetting sheet and orbit summary.")
     parser.add_argument("--vet-deep", action="store_true", help="Run MPC MPChecker on all 12 new 4-night deep-hunt candidates.")
     parser.add_argument("--vet-swp0041", action="store_true", help="Inspect SWP0041 orbit and 30x30 cutouts.")
+    parser.add_argument("--vet-fresh", action="store_true", help="Run MPC MPChecker on fresh-2026 candidates.")
     args = parser.parse_args()
     rc = 0
     if args.fetch:
@@ -397,6 +423,8 @@ def main() -> int:
         rc = run_vet_deep_step()
     if args.vet_swp0041 and rc == 0:
         rc = run_vet_swp0041()
+    if args.vet_fresh and rc == 0:
+        rc = run_vet_fresh_step()
     return rc
 
 
