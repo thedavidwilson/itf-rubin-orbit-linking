@@ -1,0 +1,413 @@
+"""Heliocentric orbit-plane linking for slow outer-Solar-System tracklets.
+
+Projects topocentric astrometric detections (from MPC ITF and Rubin X05 orphan alerts)
+onto a grid of assumed heliocentric/barycentric distances r0 and radial velocities rdot0
+to remove Earth's parallactic reflex motion, then links multi-night tracklets in the
+co-moving gnomonic tangent plane and refines candidate orbits via two-body least squares.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Sequence
+
+import numpy as np
+import pandas as pd
+from scipy.optimize import least_squares
+
+from src.astrometry import (
+    ARCSEC_PER_RAD,
+    GM_SSB_AU3_DAY2,
+    angular_separation_arcsec,
+    astrometric_residuals_arcsec,
+    equatorial_to_ecliptic,
+    observer_barycentric_pos_au,
+    predict_astrometry_with_light_time,
+    radec_to_unit_vector,
+    ray_sphere_heliocentric_position,
+    unit_vector_to_radec,
+    utc_mjd_to_tdb_mjd,
+)
+
+
+@dataclass(frozen=True)
+class CandidateLinkage:
+    """A candidate multi-night linkage recovered by heliocentric orbit-plane linking."""
+
+    linkage_id: str
+    detection_ids: tuple[str, ...]
+    n_detections: int
+    n_nights: int
+    arc_days: float
+    r_init_au: float
+    rms_arcsec: float
+    max_resid_arcsec: float
+    epoch_tdb_mjd: float
+    r0_au: tuple[float, float, float]
+    v0_au_day: tuple[float, float, float]
+    mean_rate_arcsec_hr: float
+
+
+def compute_observer_positions(df: pd.DataFrame, frame: str = "barycentric") -> np.ndarray:
+    """Compute (N, 3) observer Cartesian positions in AU grouped by MPC station code."""
+    if len(df) == 0:
+        return np.empty((0, 3), dtype=np.float64)
+
+    pos = np.full((len(df), 3), np.nan, dtype=np.float64)
+    for stn, grp in df.groupby("stn", sort=False):
+        idx = grp.index.to_numpy()
+        # Map DataFrame index to positional row indices
+        row_pos = df.index.get_indexer(idx)
+        pos[row_pos] = observer_barycentric_pos_au(
+            grp["mjd_utc"].to_numpy(dtype=np.float64),
+            station_code=str(stn),
+            frame=frame,
+        )
+    return pos
+
+
+def gnomonic_project(
+    unit_vecs: np.ndarray,
+    ref_vec: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Project unit vectors onto a gnomonic tangent plane centered on ``ref_vec``.
+
+    Returns (theta_x_arcsec, theta_y_arcsec). Points in the opposite hemisphere
+    (dot product <= 0) return NaN.
+    """
+    ref = np.asarray(ref_vec, dtype=np.float64)
+    ref = ref / np.linalg.norm(ref)
+
+    # Construct orthonormal tangent basis (e_east, e_north)
+    z_axis = np.array([0.0, 0.0, 1.0], dtype=np.float64)
+    if abs(np.dot(ref, z_axis)) > 0.999:
+        z_axis = np.array([0.0, 1.0, 0.0], dtype=np.float64)
+    e_x = np.cross(z_axis, ref)
+    e_x = e_x / np.linalg.norm(e_x)
+    e_y = np.cross(ref, e_x)
+
+    u = np.asarray(unit_vecs, dtype=np.float64)
+    denom = u @ ref
+    valid = denom > 0.0
+
+    tx = np.full(len(u), np.nan, dtype=np.float64)
+    ty = np.full(len(u), np.nan, dtype=np.float64)
+    tx[valid] = ((u[valid] @ e_x) / denom[valid]) * ARCSEC_PER_RAD
+    ty[valid] = ((u[valid] @ e_y) / denom[valid]) * ARCSEC_PER_RAD
+    return tx, ty
+
+
+def build_intra_night_tracklets(
+    detections: pd.DataFrame,
+    max_dt_hours: float = 3.0,
+    min_rate_arcsec_hr: float = 0.5,
+    max_rate_arcsec_hr: float = 15.0,
+) -> pd.DataFrame:
+    """Group same-night detections into slow-moving outer-Solar-System tracklets.
+
+    Targets Centaurs and KBOs moving at ~1-5 arcsec/hr (configurable via
+    ``min_rate_arcsec_hr`` and ``max_rate_arcsec_hr``).
+    """
+    required = {"det_id", "mjd_utc", "ra_deg", "dec_deg", "stn"}
+    missing = required - set(detections.columns)
+    if missing:
+        raise ValueError(f"detections DataFrame missing columns: {sorted(missing)}")
+
+    df = detections.sort_values("mjd_utc").reset_index(drop=True)
+    n = len(df)
+    used = np.zeros(n, dtype=bool)
+    tracklet_rows: list[dict[str, object]] = []
+    trk_counter = 0
+
+    mjds = df["mjd_utc"].to_numpy(dtype=np.float64)
+    ras = df["ra_deg"].to_numpy(dtype=np.float64)
+    decs = df["dec_deg"].to_numpy(dtype=np.float64)
+    stns = df["stn"].astype(str).to_numpy()
+    det_ids = df["det_id"].astype(str).to_numpy()
+
+    for i in range(n):
+        if used[i]:
+            continue
+        # Search subsequent detections within max_dt_hours at the same station
+        dt_hr = (mjds[i + 1 :] - mjds[i]) * 24.0
+        cand_mask = (dt_hr > 1e-4) & (dt_hr <= max_dt_hours) & (stns[i + 1 :] == stns[i]) & (~used[i + 1 :])
+        cand_indices = np.nonzero(cand_mask)[0] + (i + 1)
+        if len(cand_indices) == 0:
+            continue
+
+        seps = angular_separation_arcsec(ras[i], decs[i], ras[cand_indices], decs[cand_indices])
+        rates = seps / ((mjds[cand_indices] - mjds[i]) * 24.0)
+        good = (rates >= min_rate_arcsec_hr) & (rates <= max_rate_arcsec_hr)
+        if not np.any(good):
+            continue
+
+        members = [i] + cand_indices[good].tolist()
+        for m in members:
+            used[m] = True
+
+        trk_counter += 1
+        span_hr = (mjds[members[-1]] - mjds[members[0]]) * 24.0
+        total_sep = float(angular_separation_arcsec(ras[members[0]], decs[members[0]], ras[members[-1]], decs[members[-1]]))
+        mean_rate = total_sep / span_hr if span_hr > 0.0 else float("nan")
+
+        # Compute spherical centroid via unit-vector mean to avoid RA 0/360 wrap-around bugs
+        mean_u = np.mean(radec_to_unit_vector(ras[members], decs[members]), axis=0)
+        ra_mid_val, dec_mid_val = unit_vector_to_radec(mean_u)
+
+        tracklet_rows.append(
+            {
+                "trk_id": f"TRK{trk_counter:05d}",
+                "det_ids": tuple(det_ids[m] for m in members),
+                "n_det": len(members),
+                "mjd_mid": float(np.mean(mjds[members])),
+                "ra_mid": float(ra_mid_val),
+                "dec_mid": float(dec_mid_val),
+                "stn": str(stns[i]),
+                "rate_arcsec_hr": mean_rate,
+            }
+        )
+
+    return pd.DataFrame(tracklet_rows)
+
+
+def fit_barycentric_orbit(
+    mjd_utc: np.ndarray,
+    ra_deg: np.ndarray,
+    dec_deg: np.ndarray,
+    obs_pos_au: np.ndarray,
+    r_init_au: float,
+    gm: float = GM_SSB_AU3_DAY2,
+) -> tuple[np.ndarray, np.ndarray, float, float, float]:
+    """Fit a barycentric two-body state vector (r0, v0) to astrometric detections.
+
+    Returns ``(r0_au, v0_au_day, epoch_tdb_mjd, rms_arcsec, max_resid_arcsec)``.
+    """
+    mjd = np.asarray(mjd_utc, dtype=np.float64)
+    ra = np.asarray(ra_deg, dtype=np.float64)
+    dec = np.asarray(dec_deg, dtype=np.float64)
+    obs = np.asarray(obs_pos_au, dtype=np.float64)
+
+    tdb = utc_mjd_to_tdb_mjd(mjd)
+    epoch_tdb = float(np.mean(tdb))
+
+    # Initialize state vector from ray-sphere intersection at r_init_au
+    u_hat = radec_to_unit_vector(ra, dec)
+    r_pts = ray_sphere_heliocentric_position(obs, u_hat, r_init_au)
+    if np.any(~np.isfinite(r_pts)):
+        raise ValueError("Initial ray-sphere intersection produced non-finite positions.")
+
+    dt = tdb - epoch_tdb
+    # Linear fit for initial r0, v0
+    design = np.column_stack([np.ones_like(dt), dt])
+    coeffs, _, _, _ = np.linalg.lstsq(design, r_pts, rcond=None)
+    r0_guess = coeffs[0]
+    v0_guess = coeffs[1]
+    x0 = np.concatenate([r0_guess, v0_guess])
+
+    def residual_fn(x: np.ndarray) -> np.ndarray:
+        r_vec = x[:3]
+        v_vec = x[3:]
+        ra_p, dec_p, _ = predict_astrometry_with_light_time(
+            r_vec, v_vec, epoch_tdb, mjd, obs, gm=gm, n_iter=3
+        )
+        dra, ddec = astrometric_residuals_arcsec(ra, dec, ra_p, dec_p)
+        return np.concatenate([dra, ddec])
+
+    res = least_squares(residual_fn, x0, method="lm", max_nfev=200)
+    r_fit = res.x[:3]
+    v_fit = res.x[3:]
+
+    ra_p, dec_p, _ = predict_astrometry_with_light_time(
+        r_fit, v_fit, epoch_tdb, mjd, obs, gm=gm, n_iter=4
+    )
+    sep = angular_separation_arcsec(ra, dec, ra_p, dec_p)
+    rms = float(np.sqrt(np.mean(sep ** 2)))
+    max_resid = float(np.max(sep))
+    return r_fit, v_fit, epoch_tdb, rms, max_resid
+
+
+def link_heliocentric_tracklets(
+    detections: pd.DataFrame,
+    r_grid_au: Sequence[float] = (15.0, 25.0, 35.0, 45.0, 60.0),
+    rdot_grid_au_day: Sequence[float] = (-0.002, 0.0, 0.002),
+    cluster_tol_arcsec: float = 120.0,
+    max_orbit_rms_arcsec: float = 1.5,
+    min_nights: int = 3,
+    min_arc_days: float = 10.0,
+) -> list[CandidateLinkage]:
+    """Link multi-night detections via heliocentric orbit-plane projection and orbit fitting.
+
+    Parameters
+    ----------
+    detections : pd.DataFrame
+        Must contain columns ``det_id``, ``mjd_utc``, ``ra_deg``, ``dec_deg``, ``stn``.
+    r_grid_au : sequence of float
+        Trial barycentric distances (AU) spanning Centaurs and KBOs.
+    rdot_grid_au_day : sequence of float
+        Trial radial velocity grid (AU/day).
+    cluster_tol_arcsec : float
+        Maximum linear-track residual in the heliocentric gnomonic plane to form a
+        candidate multi-night cluster before full two-body orbit refinement.
+    max_orbit_rms_arcsec : float
+        Maximum accepted astrometric RMS (arcsec) after barycentric light-time orbit fit.
+    min_nights : int
+        Minimum distinct observing nights (integer MJD bins) required.
+    min_arc_days : float
+        Minimum temporal arc length (days) required for a valid linkage.
+    """
+    required = {"det_id", "mjd_utc", "ra_deg", "dec_deg", "stn"}
+    missing = required - set(detections.columns)
+    if missing:
+        raise ValueError(f"detections DataFrame missing columns: {sorted(missing)}")
+
+    if len(detections) < min_nights:
+        return []
+
+    df = detections.sort_values("mjd_utc").reset_index(drop=True)
+    mjd = df["mjd_utc"].to_numpy(dtype=np.float64)
+    ra = df["ra_deg"].to_numpy(dtype=np.float64)
+    dec = df["dec_deg"].to_numpy(dtype=np.float64)
+    det_ids = df["det_id"].astype(str).to_numpy()
+    nights = np.floor(mjd).astype(np.int64)
+
+    obs_pos = compute_observer_positions(df, frame="barycentric")
+    u_hat = radec_to_unit_vector(ra, dec)
+    t0 = float(np.mean(mjd))
+    dt = mjd - t0
+
+    best_by_detset: dict[frozenset[str], CandidateLinkage] = {}
+
+    for r0 in r_grid_au:
+        for rdot0 in rdot_grid_au_day:
+            r_t = r0 + rdot0 * dt
+            if np.any(r_t <= 1.5):
+                continue
+
+            bary_pos = ray_sphere_heliocentric_position(obs_pos, u_hat, r_t)
+            valid = np.all(np.isfinite(bary_pos), axis=-1)
+            if np.sum(valid) < min_nights:
+                continue
+
+            # Transform to J2000 ecliptic unit vectors and project onto gnomonic plane
+            bary_ecl = equatorial_to_ecliptic(bary_pos[valid])
+            bary_unit = bary_ecl / np.linalg.norm(bary_ecl, axis=-1, keepdims=True)
+            ref_vec = np.mean(bary_unit, axis=0)
+            tx, ty = gnomonic_project(bary_unit, ref_vec)
+
+            valid_idx = np.nonzero(valid)[0]
+            finite = np.isfinite(tx) & np.isfinite(ty)
+            valid_idx = valid_idx[finite]
+            tx = tx[finite]
+            ty = ty[finite]
+            dt_v = dt[valid_idx]
+            nights_v = nights[valid_idx]
+
+            n_v = len(valid_idx)
+            if n_v < min_nights:
+                continue
+
+            # Seed linear tracks from pairs separated by at least 2 days
+            seen_clusters: set[tuple[int, ...]] = set()
+            for i in range(n_v):
+                for j in range(i + 1, n_v):
+                    span_ij = dt_v[j] - dt_v[i]
+                    if span_ij < 2.0:
+                        continue
+
+                    vx = (tx[j] - tx[i]) / span_ij
+                    vy = (ty[j] - ty[i]) / span_ij
+                    # Outer-Solar-System barycentric angular rate ceiling (~150 arcsec/day)
+                    if np.hypot(vx, vy) > 180.0:
+                        continue
+
+                    pred_x = tx[i] + vx * (dt_v - dt_v[i])
+                    pred_y = ty[i] + vy * (dt_v - dt_v[i])
+                    resid = np.hypot(tx - pred_x, ty - pred_y)
+
+                    inliers = np.nonzero(resid <= cluster_tol_arcsec)[0]
+                    if len(inliers) < min_nights:
+                        continue
+                    if len(np.unique(nights_v[inliers])) < min_nights:
+                        continue
+                    arc = float(np.max(dt_v[inliers]) - np.min(dt_v[inliers]))
+                    if arc < min_arc_days:
+                        continue
+
+                    cluster_key = tuple(sorted(valid_idx[inliers].tolist()))
+                    if cluster_key in seen_clusters:
+                        continue
+                    seen_clusters.add(cluster_key)
+
+                    sel = np.array(cluster_key, dtype=np.int64)
+                    try:
+                        r_fit, v_fit, epoch_tdb, rms, max_res = fit_barycentric_orbit(
+                            mjd[sel], ra[sel], dec[sel], obs_pos[sel], r_init_au=r0
+                        )
+                    except (ValueError, RuntimeError):
+                        continue
+
+                    if rms > max_orbit_rms_arcsec:
+                        continue
+
+                    member_ids = tuple(det_ids[sel].tolist())
+                    detset = frozenset(member_ids)
+                    # Estimate mean sky rate across adjacent detections
+                    if len(sel) >= 2:
+                        dt_hr = np.diff(mjd[sel]) * 24.0
+                        seps = angular_separation_arcsec(
+                            ra[sel[:-1]], dec[sel[:-1]], ra[sel[1:]], dec[sel[1:]]
+                        )
+                        pos_dt = dt_hr > 1e-4
+                        mean_rate = float(np.median(seps[pos_dt] / dt_hr[pos_dt])) if np.any(pos_dt) else float("nan")
+                    else:
+                        mean_rate = float("nan")
+
+                    cand = CandidateLinkage(
+                        linkage_id="",
+                        detection_ids=member_ids,
+                        n_detections=len(sel),
+                        n_nights=int(len(np.unique(nights[sel]))),
+                        arc_days=float(mjd[sel[-1]] - mjd[sel[0]]),
+                        r_init_au=float(r0),
+                        rms_arcsec=rms,
+                        max_resid_arcsec=max_res,
+                        epoch_tdb_mjd=epoch_tdb,
+                        r0_au=(float(r_fit[0]), float(r_fit[1]), float(r_fit[2])),
+                        v0_au_day=(float(v_fit[0]), float(v_fit[1]), float(v_fit[2])),
+                        mean_rate_arcsec_hr=mean_rate,
+                    )
+
+                    prev = best_by_detset.get(detset)
+                    if prev is None or cand.rms_arcsec < prev.rms_arcsec:
+                        best_by_detset[detset] = cand
+
+    # Deduplicate proper subsets when a superset achieves comparable or better RMS
+    sorted_cands = sorted(
+        best_by_detset.values(),
+        key=lambda c: (-c.n_detections, c.rms_arcsec),
+    )
+    final_cands: list[CandidateLinkage] = []
+    accepted_sets: list[frozenset[str]] = []
+    for cand in sorted_cands:
+        cset = frozenset(cand.detection_ids)
+        if any(cset.issubset(aset) for aset in accepted_sets):
+            continue
+        accepted_sets.append(cset)
+        final_cands.append(
+            CandidateLinkage(
+                linkage_id=f"LNK{len(final_cands) + 1:04d}",
+                detection_ids=cand.detection_ids,
+                n_detections=cand.n_detections,
+                n_nights=cand.n_nights,
+                arc_days=cand.arc_days,
+                r_init_au=cand.r_init_au,
+                rms_arcsec=cand.rms_arcsec,
+                max_resid_arcsec=cand.max_resid_arcsec,
+                epoch_tdb_mjd=cand.epoch_tdb_mjd,
+                r0_au=cand.r0_au,
+                v0_au_day=cand.v0_au_day,
+                mean_rate_arcsec_hr=cand.mean_rate_arcsec_hr,
+            )
+        )
+
+    return final_cands

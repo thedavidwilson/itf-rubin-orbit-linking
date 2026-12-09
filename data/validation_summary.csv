@@ -1,0 +1,2 @@
+n_injected,n_recovered,completeness,median_rms_arcsec,n_null_trials,n_null_false_positives,empirical_fpr_per_trial
+3,3,1.0,0.0584,3,0,0.0

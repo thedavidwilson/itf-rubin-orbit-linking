@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# Large data caches & credentials
+data/raw/
+data/*.fits
+data/*.fits.gz
+data/*.parquet
+data/*.csv
+!data/validation_summary.csv
+.env
+*.json.key
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/

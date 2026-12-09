@@ -1,0 +1,56 @@
+# version=2022
+# observatory
+! mpcCode F51
+# submitter
+! name Automated ITF-Rubin Pipeline
+# observers
+! name Automated ITF-Rubin Pipeline
+# measurers
+! name Automated ITF-Rubin Pipeline
+# telescope
+! design Reflector
+! aperture 1.8
+! detector CCD
+# software
+! astrometry itf-rubin-orbit-linking v0.1.0
+trkSub | mode | stn | obsTime | ra | dec | rmsRA | rmsDec | astCat | mag | rmsMag | band | photCat | notes
+LNK0001 | CCD | F51 | 2026-05-22T00:00:00.000Z | 19.679736 | -4.442409 | 0.060 | 0.060 | Gaia3 | 22.14 | 0.05 | r | Gaia3 | 
+LNK0001 | CCD | F51 | 2026-05-22T00:45:00.000Z | 19.681264 | -4.442101 | 0.060 | 0.060 | Gaia3 | 22.13 | 0.05 | r | Gaia3 | 
+# observatory
+! mpcCode W84
+# submitter
+! name Automated ITF-Rubin Pipeline
+# observers
+! name Automated ITF-Rubin Pipeline
+# measurers
+! name Automated ITF-Rubin Pipeline
+# telescope
+! design Reflector
+! aperture 4.0
+! detector CCD
+# software
+! astrometry itf-rubin-orbit-linking v0.1.0
+trkSub | mode | stn | obsTime | ra | dec | rmsRA | rmsDec | astCat | mag | rmsMag | band | photCat | notes
+LNK0001 | CCD | W84 | 2026-04-25T00:00:00.000Z | 18.207159 | -4.800925 | 0.060 | 0.060 | Gaia3 | 22.13 | 0.05 | r | Gaia3 | 
+LNK0001 | CCD | W84 | 2026-04-25T00:45:00.000Z | 18.208950 | -4.800393 | 0.060 | 0.060 | Gaia3 | 22.16 | 0.05 | r | Gaia3 | 
+# observatory
+! mpcCode X05
+# submitter
+! name Automated ITF-Rubin Pipeline
+# observers
+! name Automated ITF-Rubin Pipeline
+# measurers
+! name Automated ITF-Rubin Pipeline
+# telescope
+! design Reflector
+! aperture 8.4
+! detector CCD
+# software
+! astrometry itf-rubin-orbit-linking v0.1.0
+trkSub | mode | stn | obsTime | ra | dec | rmsRA | rmsDec | astCat | mag | rmsMag | band | photCat | notes
+LNK0001 | CCD | X05 | 2026-06-09T00:00:00.000Z | 20.488212 | -4.336656 | 0.060 | 0.060 | Gaia3 | 22.14 | 0.05 | r | Gaia3 | 
+LNK0001 | CCD | X05 | 2026-06-09T00:45:00.000Z | 20.489493 | -4.336573 | 0.060 | 0.060 | Gaia3 | 22.11 | 0.05 | r | Gaia3 | 
+LNK0001 | CCD | X05 | 2026-06-23T00:00:00.000Z | 20.981087 | -4.337098 | 0.060 | 0.060 | Gaia3 | 22.03 | 0.05 | r | Gaia3 | 
+LNK0001 | CCD | X05 | 2026-06-23T00:45:00.000Z | 20.982048 | -4.337177 | 0.060 | 0.060 | Gaia3 | 22.08 | 0.05 | r | Gaia3 | 
+LNK0001 | CCD | X05 | 2026-07-17T00:00:00.000Z | 21.488965 | -4.508741 | 0.060 | 0.060 | Gaia3 | 22.06 | 0.05 | r | Gaia3 | 
+LNK0001 | CCD | X05 | 2026-07-17T00:45:00.000Z | 21.489342 | -4.509072 | 0.060 | 0.060 | Gaia3 | 22.15 | 0.05 | r | Gaia3 | 

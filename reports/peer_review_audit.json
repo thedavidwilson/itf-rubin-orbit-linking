@@ -1,0 +1,48 @@
+{
+  "repo_path": "C:\\Users\\theda\\.gemini\\antigravity\\scratch\\itf-rubin-orbit-linking",
+  "catalog_checks": {},
+  "bibtex_checks": {},
+  "static_code_flags": [],
+  "prose_results": [
+    {
+      "flagged_words": [],
+      "flagged_phrases": [],
+      "em_dashes": 3,
+      "sentence_count": 13,
+      "mean_sentence_words": 26.8,
+      "stdev_sentence_words": 18.1,
+      "duplicate_sentences": [],
+      "file_path": "README.md"
+    },
+    {
+      "flagged_words": [],
+      "flagged_phrases": [],
+      "em_dashes": 5,
+      "sentence_count": 12,
+      "mean_sentence_words": 36.4,
+      "stdev_sentence_words": 33.9,
+      "duplicate_sentences": [],
+      "file_path": "docs\\process.md"
+    },
+    {
+      "flagged_words": [],
+      "flagged_phrases": [],
+      "em_dashes": 9,
+      "sentence_count": 13,
+      "mean_sentence_words": 30.4,
+      "stdev_sentence_words": 26.8,
+      "duplicate_sentences": [],
+      "file_path": "docs\\results.md"
+    },
+    {
+      "flagged_words": [],
+      "flagged_phrases": [],
+      "em_dashes": 1,
+      "sentence_count": 16,
+      "mean_sentence_words": 24.1,
+      "stdev_sentence_words": 12.1,
+      "duplicate_sentences": [],
+      "file_path": "docs\\science.md"
+    }
+  ]
+}
