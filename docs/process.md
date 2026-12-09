@@ -1,6 +1,6 @@
 # Process & Pipeline
 
-[← Back to Project Overview](../README.md) · [Results](results.md) · [The Science](science.md)
+[← Back to Project Overview](../README.md) · [Results](results.md) · [The Science](science.md) · [Acronyms](acronyms.md)
 
 ---
 

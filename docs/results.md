@@ -1,6 +1,6 @@
 # Results & Calibration Catalog
 
-[← Back to Project Overview](../README.md) · [Process & Pipeline](process.md) · [The Science](science.md)
+[← Back to Project Overview](../README.md) · [Process & Pipeline](process.md) · [The Science](science.md) · [Acronyms](acronyms.md)
 
 ---
 
