@@ -1,0 +1,21 @@
+# version=2022
+# observatory
+! mpcCode X05
+# submitter
+! name Automated ITF-Rubin Pipeline
+# observers
+! name Automated ITF-Rubin Pipeline
+# measurers
+! name Automated ITF-Rubin Pipeline
+# telescope
+! design Reflector
+! aperture 8.4
+! detector CCD
+# software
+! astrometry itf-rubin-orbit-linking v0.1.0
+trkSub | mode | stn | obsTime | ra | dec | rmsRA | rmsDec | astCat | mag | rmsMag | band | photCat | notes
+SWP0002 | CCD | X05 | 2026-06-26T09:47:05.395Z | 329.830972 | -8.715796 | 0.080 | 0.080 | Gaia3 | 23.10 | 0.09 | i | Gaia3 | 
+SWP0002 | CCD | X05 | 2026-06-30T08:19:32.217Z | 329.793191 | -8.725573 | 0.080 | 0.080 | Gaia3 | 23.09 | 0.13 | i | Gaia3 | 
+SWP0002 | CCD | X05 | 2026-07-07T10:06:32.732Z | 329.715087 | -8.747320 | 0.080 | 0.080 | Gaia3 | 22.87 | 0.10 | i | Gaia3 | 
+SWP0002 | CCD | X05 | 2026-07-09T08:07:10.979Z | 329.691851 | -8.754116 | 0.080 | 0.080 | Gaia3 | 22.99 | 0.09 | i | Gaia3 | 
+SWP0002 | CCD | X05 | 2026-07-11T08:18:48.990Z | 329.666537 | -8.761610 | 0.080 | 0.080 | Gaia3 | 22.92 | 0.13 | i | Gaia3 | 

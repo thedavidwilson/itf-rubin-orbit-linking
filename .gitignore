@@ -23,6 +23,7 @@ data/*.csv
 !data/discovery_hunt_summary.csv
 !data/discovery_hunt_candidates.csv
 !data/discovery_hunt_skybot_matches.csv
+!data/vetted_orbits_summary.csv
 .env
 *.json.key
 

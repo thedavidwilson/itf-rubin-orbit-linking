@@ -1,0 +1,41 @@
+=== SWP0002_ECLN330 (RA=329.830972, Dec=-8.715796, MJD=61217.407701) ===
+Object designation         R.A.      Decl.     V       Offsets     Motion/hr   Orbit  Further observations?
+                           h  m  s     &#176;  '  "        R.A.   Decl.  Mot.   PA          Comment (Elong/Decl/V at date 1)
+
+         2025 OO737      21 59 27.4 -08 42 16  23.5   2.0E   0.7N    1.4 256.4    40d  TNO : Very desirable between 2026 Dec.  9-2027 Feb. 7.  ( 70.1,-09.3,23.5)
+         2026 ML7        21 59 22.9 -08 40 17  21.9   0.9E   2.7N   22.0 346.2   105d  Desirable between 2026 Dec.  9-24.  ( 73.3,+02.9,22.7)
+(275307) 2010 RR166      21 59 31.9 -08 42 35  20.8   3.1E   0.4N   13.0  77.8    17o  None needed at this time.
+         2016 RN103      21 59 14.2 -08 39 15  22.7   1.3W   3.7N    4.5 220.3    20d  Leave for survey recovery.
+         2017 QN150      21 59 11.9 -08 38 36  23.0   1.9W   4.3N    4.5 328.9     6o  Desirable between 2026 Dec.  9-2027 Jan. 8.  ( 70.0,-09.6,23.8)
+
+=== SWP0003_ECLS326 (RA=326.712376, Dec=-15.583947, MJD=61217.412677) ===
+Object designation         R.A.      Decl.     V       Offsets     Motion/hr   Orbit  Further observations?
+                           h  m  s     &#176;  '  "        R.A.   Decl.  Mot.   PA          Comment (Elong/Decl/V at date 1)
+
+         2025 MY350      21 46 50.8 -15 35 03  23.2   0.1W   0.0S    2.0 242.9   109d  TNO : Very desirable between 2026 Dec.  9-2027 Feb. 7.  ( 64.7,-16.3,23.2)
+(815607) 2010 FD100      21 46 48.5 -15 36 25  22.0   0.6W   1.4S    2.6 225.3    11o  None needed at this time.
+(613318) 2006 AN25       21 47 01.8 -15 34 04  22.1   2.6E   1.0N    4.8 122.3     9o  None needed at this time.
+(438455) 2007 BE33       21 46 58.4 -15 37 10  21.6   1.8E   2.1S   10.2 205.9    13o  None needed at this time.
+         2014 HK411      21 46 46.4 -15 31 50  23.3   1.1W   3.2N    1.8   9.7     3d  Leave for survey recovery.
+(660218) 2000 BC37       21 46 57.6 -15 30 33  21.2   1.6E   4.5N    9.4 285.6    13o  None needed at this time.
+(160840) 2000 YG113      21 47 09.4 -15 33 18  20.3   4.4E   1.7N    2.4 265.7    17o  None needed at this time.
+         2005 YP62       21 47 00.3 -15 30 35  23.3   2.3E   4.4N    8.0 241.1     8o  Desirable between 2026 Dec.  9-2027 Jan. 8.  ( 63.4,-16.2,23.9)
+
+=== SWP0004_ECLS333 (RA=332.998835, Dec=-15.154640, MJD=61217.411059) ===
+Object designation         R.A.      Decl.     V       Offsets     Motion/hr   Orbit  Further observations?
+                           h  m  s     &#176;  '  "        R.A.   Decl.  Mot.   PA          Comment (Elong/Decl/V at date 1)
+
+         2025 NL190      22 11 59.4 -15 09 20  23.2   0.1W   0.1S    1.6 236.8    67d  TNO : Very desirable between 2026 Dec.  9-2027 Feb. 7.  ( 70.5,-15.9,23.2)
+         2014 OB163      22 12 07.1 -15 07 14  22.6   1.8E   2.0N    4.5 306.9     5o  Desirable between 2026 Dec.  9-2027 Jan. 8.  ( 68.7,-10.7,23.3)
+(670826) 2014 AQ67       22 12 12.8 -15 07 10  23.5   3.2E   2.1N    5.1 227.0     6o  None needed at this time.
+         2018 UW43       22 11 41.7 -15 07 59  22.3   4.4W   1.3N   16.3 105.1     3o  Desirable between 2026 Dec.  9-2027 Jan. 8.  ( 81.1,-14.0,22.7)
+
+=== POSCTRL_2025LU2 (RA=323.450005, Dec=-13.631363, MJD=61218.329955) ===
+Object designation         R.A.      Decl.     V       Offsets     Motion/hr   Orbit  Further observations?
+                           h  m  s     &#176;  '  "        R.A.   Decl.  Mot.   PA          Comment (Elong/Decl/V at date 1)
+
+         2025 LU2        21 33 47.9 -13 37 53  22.8   0.0W   0.0S    1.9 252.5   109d  TNO : Very desirable between 2026 Dec.  9-2027 Feb. 7.  ( 62.5,-14.2,22.9)
+(138348) 2000 GN114      21 33 44.2 -13 37 16  20.4   0.9W   0.6N   11.9 264.5    20o  None needed at this time.
+         2014 HH534      21 33 42.9 -13 36 46  24.3   1.2W   1.1N   10.8 253.2     2d  Leave for survey recovery.
+(801989) 2015 AB35       21 33 50.0 -13 35 38  22.9   0.5E   2.3N   10.8 275.7     8o  None needed at this time.
+(173157) 1996 RX12       21 33 43.6 -13 40 43  21.4   1.1W   2.8S   13.7 253.1    18o  None needed at this time.

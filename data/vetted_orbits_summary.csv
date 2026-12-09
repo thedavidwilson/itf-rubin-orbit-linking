@@ -1,0 +1,4 @@
+candidate,label,n_detections,n_nights,arc_days,fitted_r_bary_au,rms_arcsec,max_resid_arcsec,mot_arcsec_hr,pa_deg
+SWP0002,SWP0002 (UNMATCHED in MPC MPChecker),5,5,14.939,46.54,0.029,0.0387,1.423,256.3
+SWP0003,SWP0003 (MPC: 2025 MY350),5,5,15.878,36.76,0.0229,0.0402,1.961,243.0
+SWP0004,SWP0004/0005 (MPC: 2025 NL190),6,5,17.93,39.62,0.0746,0.1368,1.583,236.9

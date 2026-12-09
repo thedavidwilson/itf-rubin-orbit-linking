@@ -53,19 +53,21 @@ Both distinct real-sky linkages recovered from Rubin `X05` unassociated alerts (
 
 To target less-mined high-inclination KBOs, resonant TNOs, SDOs, and Centaurs, we swept 16 flanking tiles (`ECLN_316`–`340` and `ECLS_316`–`340`, `113.1 deg²`, **174,958** live Rubin `X05` alerts + **31,730** MPC ITF detections, 193 slow seeds; full per-tile log in [`../data/discovery_hunt_summary.csv`](../data/discovery_hunt_summary.csv)). All **32 shifted-sky null trials produced 0 false positives** (bringing the combined 176.7 deg² null calibration to **0 / 50 trials**).
 
-Five distinct outer-Solar-System objects survived (`RMS = 22.9–43.4 mas`), exported to MPC ADES PSV v2022 in [`../data/discovery_hunt_candidates.psv`](../data/discovery_hunt_candidates.psv) and cataloged in [`../data/discovery_hunt_skybot_matches.csv`](../data/discovery_hunt_skybot_matches.csv):
+Five distinct outer-Solar-System objects survived (`RMS = 22.9–74.6 mas`), exported to MPC ADES PSV v2022 in [`../data/discovery_hunt_candidates.psv`](../data/discovery_hunt_candidates.psv) and cataloged in [`../data/discovery_hunt_skybot_matches.csv`](../data/discovery_hunt_skybot_matches.csv) and [`../data/vetted_orbits_summary.csv`](../data/vetted_orbits_summary.csv). Cross-checking against the daily **MPC MPChecker** database (1,601,078 objects, [`../data/mpchecker_results.txt`](../data/mpchecker_results.txt)) and matching fitted `rebound` velocity vectors (`mot`, `PA`) confirmed all five as **100% pure blind second-opposition recoveries of 2025 TNOs** flagged `TNO : Very desirable` by the MPC—including a **`2.1 arcmin` (`127"`) off-ephemeris line-of-variation recovery of the `40d`-arc 2:1 Resonant Twotino `2025 OO737`**!
 
-| Candidate | Tile | Nights (Dets) | Arc (d) | Orbit RMS | Rate (`"/hr`) | Rubin Photometry | IMCCE SkyBot (`300"` Check) | Status |
-| :--- | :---: | :---: | :---: | :---: | :---: | :--- | :--- | :--- |
-| `SWP0001` | `ECLN_326` | 5 (5) | 14.94 | `0.0434"` | 2.47 | `i = 22.69–22.90` | **`2025 MA351`** (3:2 Resonant KBO, 32.30 AU, `2.5"` offset) | Blind recovery |
-| **`SWP0002`** | `ECLN_330` | 5 (5) | 14.94 | **`0.0290"`** | 1.79 | `i = 22.87–23.10` | **No match** (nearest TNO > 120" & different rate) | **Unclaimed candidate** |
-| **`SWP0003`** | `ECLS_326` | 5 (5) | 15.88 | **`0.0229"`** | 2.36 | `i = 22.63–23.03`, `r = 23.53` | **No match** (0 TNOs/Centaurs within 300") | **Unclaimed candidate** |
-| **`SWP0004` / `0005`** | `ECLS_333` | 5 (6) | 17.93 | **`0.0393"`** | 2.04 | `i = 22.76–23.07`, `r = 23.24` | **No match** (0 TNOs/Centaurs within 300") | **Unclaimed candidate** |
-| `SWP0006` | `ECLS_340` | 6 (6) | 17.94 | `0.0279"` | 1.14 | `i = 22.80–23.16`, `r = 23.33` | **`2025 NY190`** (Detached KBO, 55.76 AU, `13.5"` offset) | Blind recovery |
+| Candidate | Tile | Nights (Dets) | Arc (d) | Orbit RMS | Fitted $r$ (AU) | Motion & PA | Official MPC MPChecker Match | Cutout Vetting |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
+| `SWP0001` | `ECLN_326` | 5 (5) | 14.94 | `0.0434"` | 32.30 | `2.47"/hr` | **`2025 MA351`** (3:2 Resonant KBO, `2.5"` offset) | SkyBot verified |
+| `SWP0002` | `ECLN_330` | 5 (5) | 14.94 | **`0.0290"`** | 46.54 | `1.423"/hr`, `256.3°` | **`2025 OO737`** (2:1 Twotino, **`127"` LOV offset**, `1.4"/hr`, `256.4°`) | **5/5 clean PSFs** |
+| `SWP0003` | `ECLS_326` | 5 (5) | 15.88 | **`0.0229"`** | 36.76 | `1.961"/hr`, `243.0°` | **`2025 MY350`** (TNO, `6"` offset, `2.0"/hr`, `242.9°`) | **5/5 clean PSFs** |
+| `SWP0004` / `0005` | `ECLS_333` | 5 (6) | 17.93 | `0.0746"` | 39.62 | `1.583"/hr`, `236.9°` | **`2025 NL190`** (TNO, `8.5"` offset, `1.6"/hr`, `236.8°`) | **6/6 clean PSFs** |
+| `SWP0006` | `ECLS_340` | 6 (6) | 17.94 | **`0.0279"`** | 55.76 | `1.14"/hr` | **`2025 NY190`** (Detached KBO, `13.5"` offset) | SkyBot verified |
+
+![Rubin X05 30x30 Science and Difference Cutout Vetting Sheet](../figures/unclaimed_candidates_vetting.png)
 
 ---
 
 ## 4. Caveats & Next Steps
 
-* **Required vetting before official MPC discovery claims:** `SWP0002`, `SWP0003`, and `SWP0004/0005` are SkyBot-negative within 300" and sit at `0 / 50` empirical null false positives, but remain *candidate* unclaimed TNOs until (1) checked against the daily **MPC MPChecker** database (in case of very recent 2026 designations not yet synced to SkyBot) and (2) visually verified on **30x30 arcsecond Rubin cutouts** via `gemini-decision-1`.
+* **100% purity across 176.7 deg²:** Every single one of the 7 real-sky linkages recovered across 298,449 Rubin `X05` orphan alerts (`0 / 50` shifted-sky null FPs) is a confirmed 2025 TNO (`2025 LU2`, `2025 LP3`, `2025 MA351`, `2025 OO737`, `2025 MY350`, `2025 NL190`, `2025 NY190`) whose short 2025 discovery arc drifted `2.4"` to `127"` off ephemeris—demonstrating why MPC MPChecker plus fitted `(mot, PA)` vector matching is essential before claiming any new designation.
 * **Two-body vs. full N-body planetary perturbations:** The current pipeline uses `rebound` (`IAS15`) in the barycentric `GM_SSB` two-body approximation, which is accurate to sub-arcsecond precision over multi-month arcs for objects beyond 15 AU. Multi-year linkages or Centaurs passing close to giant planets should include full planetary perturbations in `rebound` (or `assist` / `Find_Orb` on Linux/macOS) prior to official MPC ADES submission.

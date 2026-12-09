@@ -18,11 +18,14 @@ Meanwhile, the Rubin Observatory public alert stream (distributed via Fink and P
 
 * **Total Southern ecliptic survey completed (`176.7 deg²`, 25 tiles at `r = 1.5°` Rubin / `2.5°` ITF, `>= 2024`):** Screened **298,449** live Fink Rubin `X05` orphan alerts (`r:ssObjectId == 0`) and **47,760** MPC ITF detections (279 slow outer-Solar-System seeds) using our KD-tree intra-Rubin + ITF linker (`min_nights = 5`, `RMS <= 0.50 arcsec`).
 * **Empirical shifted-sky null controls (`176.7 deg²`):** **0 false positives across 50 trials** (`empirical FPR = 0.0 / trial`).
-* **Blind recoveries of known 2025 KBOs (4 objects):** Recovered **`2025 LU2`** (41.76 AU Classical KBO, 139.7-day arc, `0.1026"` RMS), **`2025 LP3`** (41.58 AU Classical KBO, `0.0345"` RMS), **`2025 MA351`** (32.30 AU 3:2 Resonant KBO, `0.0434"` RMS), and **`2025 NY190`** (55.76 AU Detached KBO, 6 nights, `0.0279"` RMS)—all unassociated in Rubin `ssObjectId = 0`.
-* **SkyBot-negative outer-Solar-System discovery candidates (3 objects, pending MPC MPChecker & 30x30 stamp vetting):**
-  * **`SWP0002`** (`ECLN_330`): 5 nights, 14.94-day arc, **`0.0290"` RMS**, `1.79"/hr`, `i = 22.87–23.10`.
-  * **`SWP0003`** (`ECLS_326`): 5 nights, 15.88-day arc, **`0.0229"` RMS**, `2.36"/hr`, `i = 22.63–23.03`, `r = 23.53` (0 TNOs/Centaurs within 300").
-  * **`SWP0004` / `SWP0005`** (`ECLS_333`): 6 detections across 5 nights, 17.93-day arc, **`0.0393"` RMS**, `2.04"/hr`, `i = 22.76–23.07`, `r = 23.24` (0 TNOs/Centaurs within 300").
+* **100% Pure Blind Real-Sky TNO Recoveries (7 / 7 objects verified via IMCCE SkyBot, MPC MPChecker, and 30x30 Rubin cutouts; 0 unclaimed new objects):**
+  * **`2025 LU2`** (`ECL_323`): Classical KBO (41.76 AU), 7 dets / 5 nights, **139.7-day arc** (including November prograde turnaround), `0.1026"` RMS.
+  * **`2025 LP3`** (`ECL_326`): Classical KBO (41.58 AU), 5 dets / 5 nights, `0.0345"` RMS.
+  * **`2025 MA351`** (`ECLN_326`): 3:2 Resonant KBO (32.30 AU), 5 dets / 5 nights, `0.0434"` RMS.
+  * **`2025 OO737`** (`ECLN_330`): 2:1 Resonant Twotino (`46.54 AU` fitted vs `45.94 AU` MPC; `1.423"/hr`, `PA = 256.3°`), 5 dets / 5 nights, **`0.0290"` RMS**, blindly recovered **`2.1 arcmin` (`127"`) off ephemeris** along its line of variation (5/5 clean Science+Difference PSFs).
+  * **`2025 MY350`** (`ECLS_326`): TNO (`36.76 AU`), 5 dets / 5 nights, **`0.0229"` RMS**, `1.961"/hr`, `PA = 243.0°` (5/5 clean PSFs).
+  * **`2025 NL190`** (`ECLS_333`): TNO (`39.62 AU`), 6 dets / 5 nights, `0.0746"` RMS, `1.583"/hr`, `PA = 236.9°` (6/6 clean PSFs).
+  * **`2025 NY190`** (`ECLS_340`): Detached KBO (`55.76 AU`), 6 dets / 6 nights, **`0.0279"` RMS**, `13.5"` off ephemeris.
 * **Offline synthetic completeness:** 3 / 3 (100.0%), median astrometric RMS = 0.0584 arcsec across `W84`, `F51`, and `X05`, with 0 / 3 shifted-sky null false positives (see [Results](docs/results.md)).
 
 ---

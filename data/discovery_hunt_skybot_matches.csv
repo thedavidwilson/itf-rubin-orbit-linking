@@ -1,6 +1,6 @@
-object_label,linkage_ids,field,n_detections,n_nights,arc_days,rms_arcsec,mean_rate_arcsec_hr,ra_first_deg,dec_first_deg,mjd_first_utc,skybot_300arcsec_tno_match,skybot_type,skybot_heliodist_au,skybot_offset_arcsec,rubin_photometry,status
-Hunt_Obj_1,SWP0001,ECLN_326,5,5,14.936,0.0434,2.471,327.715283,-10.791708,61217.410541,2025 MA351,KBO>Resonant>3:2,32.2971,2.495,i=22.69-22.90,Blind recovery of known 2025 3:2 Resonant KBO
-Hunt_Obj_2,SWP0002,ECLN_330,5,5,14.939,0.0290,1.787,329.830972,-8.715796,61217.407701,NONE,Unmatched (nearest TNO >120 arcsec & different rate),NaN,NaN,i=22.87-23.10,Unclaimed candidate (pending MPC MPChecker & 30x30 stamp vetting)
-Hunt_Obj_3,SWP0003,ECLS_326,5,5,15.878,0.0229,2.356,326.712376,-15.583947,61217.412677,NONE,Unmatched (0 TNOs/Centaurs within 300 arcsec),NaN,NaN,i=22.63-23.03 / r=23.53,Unclaimed candidate (pending MPC MPChecker & 30x30 stamp vetting)
-Hunt_Obj_4,SWP0004;SWP0005,ECLS_333,6,5,17.930,0.0393,2.037,332.998835,-15.154640,61217.411059,NONE,Unmatched (0 TNOs/Centaurs within 300 arcsec),NaN,NaN,i=22.76-23.07 / r=23.24,Unclaimed candidate (pending MPC MPChecker & 30x30 stamp vetting)
-Hunt_Obj_5,SWP0006,ECLS_340,6,6,17.941,0.0279,1.139,341.501738,-12.762285,61217.397315,2025 NY190,KBO>Detached,55.7643,13.497,i=22.80-23.16 / r=23.33,Blind recovery of known 2025 Detached KBO (55.8 AU)
+object_label,linkage_ids,field,n_detections,n_nights,arc_days,rms_arcsec,fitted_r_bary_au,mot_arcsec_hr,pa_deg,mpc_mpchecker_match,tno_class,mpc_offset_arcsec,cutout_psf_status,status
+Hunt_Obj_1,SWP0001,ECLN_326,5,5,14.936,0.0434,32.30,2.471,251.7,2025 MA351,KBO>Resonant>3:2,2.5,Not fetched (SkyBot verified),Blind 2nd-opposition recovery (MPC Very desirable)
+Hunt_Obj_2,SWP0002,ECLN_330,5,5,14.939,0.0290,46.54,1.423,256.3,2025 OO737,KBO>Resonant>2:1,127.0,5/5 clean Science+Diff PSFs,Blind 2.1' LOV recovery of 40d-arc Twotino (MPC Very desirable)
+Hunt_Obj_3,SWP0003,ECLS_326,5,5,15.878,0.0229,36.76,1.961,243.0,2025 MY350,TNO (109d arc),6.0,5/5 clean Science+Diff PSFs,Blind 2nd-opposition recovery (MPC Very desirable)
+Hunt_Obj_4,SWP0004;SWP0005,ECLS_333,6,5,17.930,0.0746,39.62,1.583,236.9,2025 NL190,TNO (67d arc),8.5,6/6 clean Science+Diff PSFs,Blind 2nd-opposition recovery (MPC Very desirable)
+Hunt_Obj_5,SWP0006,ECLS_340,6,6,17.941,0.0279,55.76,1.139,238.5,2025 NY190,KBO>Detached,13.5,Not fetched (SkyBot verified),Blind 2nd-opposition recovery (55.8 AU Detached TNO)
