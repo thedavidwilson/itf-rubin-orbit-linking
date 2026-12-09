@@ -21,21 +21,23 @@ Before running on live MPC ITF and Rubin `X05` orphan alerts, we validate the or
 
 ---
 
-## 2. Live MPC ITF + Rubin `X05` Pilot Field (`RA = 345.0°`, `Dec = -6.0°`)
+## 2. Live Southern Ecliptic Sweep (5 Fields, `RA = 315.0°–345.0°`)
 
-We executed the first live cross-survey pull on 2026-12-09 targeting a Southern ecliptic field in Aquarius (`RA = 345.0°`, `Dec = -6.0°`, Rubin `X05` cone `1.0°`, MPC ITF cone `2.0°`, `>= 2024`). Metrics below are synchronized with [`../data/live_run_summary.csv`](../data/live_run_summary.csv).
+After the single-field pilot (`AQR_345` at 4 nights / `1.0"` RMS, [`../data/live_run_summary.csv`](../data/live_run_summary.csv), which yielded 0 candidates and 1/3 shifted-sky null false positives), we tightened the selection threshold to $\ge 5$ nights and $\text{RMS} \le 0.50''$ and ran a 5-field sweep across the denser Aquarius–Capricornus Southern ecliptic strip (`r = 1.0°` Rubin `X05`, `r = 2.0°` MPC ITF, `>= 2024`). Metrics below are synchronized with [`../data/sweep_summary.csv`](../data/sweep_summary.csv).
 
-| Stage | Filter / Check | Surviving Sources |
-| :--- | :--- | :--- |
-| 1. Live Archive Pull | MPC ITF (`itf.txt.gz`, 129.7 MB) + Fink Rubin `X05` (`r:ssObjectId == 0`) | 2,053 ITF detections + 2,621 Rubin `X05` alerts |
-| 2. Slow-Mover ITF Filter | Intra-night rate $\le 15''\,\text{hr}^{-1}$ (rejecting Main Belt tracklets) | 14 slow ITF tracklet seeds (from 600 tracklets) + 2,621 `X05` alerts |
-| 3. Heliocentric Linking | $\ge 4$ nights, arc $\ge 14\,\text{days}$, sky motion $\ge 3''$, RMS $\le 1.0''$ | 0 candidates |
-| 4. Shifted-Sky Null Control | 3 per-night sky-shifted trials on identical real-sky table | 1 false positive (`0.3333 / trial`) |
+| Field | Center (RA, Dec) | ITF Dets (Tracklets) | Slow ITF Seeds ($\le 15''/\text{hr}$) | Fink `X05` Alerts (`Nights`) | Candidates ($\ge 5\text{n}, \le 0.50''$) | Null FP / Trials |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `AQR_345` | `345.0°, -6.0°` | 2,053 (600) | 14 | 2,621 (8) | 0 | 0 / 3 |
+| `AQR_337` | `337.5°, -9.0°` | 1,309 (386) | 10 | 5,493 (9) | 0 | 0 / 3 |
+| `CAP_330` | `330.0°, -12.0°` | 1,602 (478) | 4 | 5,297 (7) | 0 | 0 / 3 |
+| `CAP_322` | `322.5°, -14.5°` | 1,231 (361) | 8 | 3,704 (5) | 0 | 0 / 3 |
+| `CAP_315` | `315.0°, -17.0°` | 1,306 (393) | 10 | 9,615 (5) | 0 | 0 / 3 |
+| **Total** | **5 fields** | **7,501 (2,218)** | **46** | **26,730 (5–9)** | **0** | **0 / 15** |
 
 ---
 
 ## 3. Caveats & Next Steps
 
-* **Empirical false-positive floor at 4 nights:** The live shifted-sky null control produced 1 spurious 4-night linkage across 3 trials (`0.3333 / trial`) in a dense 2,621-point Rubin field. Scaling to wider ecliptic surveys (`50–200 deg²`) will require tightening the threshold to $\ge 5$ nights or $\text{RMS} \le 0.5''$ and enforcing intra-night ITF velocity-vector alignment.
+* **Empirical false-positive suppression verified:** Tightening from 4 nights / `1.0"` RMS (`1 / 3` null FPs in `AQR_345`) to 5 nights / `0.50"` RMS drove the empirical shifted-sky false-positive rate to `0 / 15` trials across all 5 fields, including `CAP_315` (9,615 alerts).
+* **Fink conesearch multiplicity:** Fink's `/api/v1/conesearch` endpoint returns one record per `diaObjectId` (its latest alert). While true moving orphans produce a distinct `diaObjectId` per detection, a full multi-epoch Rubin orphan sweep via Pitt-Google BigQuery (`pitt_google_bigquery_orphan_sql`) or wider ecliptic tiling (`200+ deg²`) will increase the yield of $\ge 5$-night outer-Solar-System arcs.
 * **Two-body vs. full N-body planetary perturbations:** The current pipeline uses `rebound` (`IAS15`) in the barycentric `GM_SSB` two-body approximation, which is accurate to sub-arcsecond precision over multi-month arcs for objects beyond 15 AU. Multi-year linkages or Centaurs passing close to giant planets should include full planetary perturbations in `rebound` (or `assist` / `Find_Orb` on Linux/macOS) prior to official MPC ADES submission.
-* **Fink conesearch multiplicity:** Fink's `/api/v1/conesearch` endpoint returns one record per `diaObjectId` (its latest alert). For full multi-epoch orphan history across all Rubin nights, future multi-field sweeps should pair Fink `/api/v1/sources` or Pitt-Google BigQuery (`pitt_google_bigquery_orphan_sql`) with archival 30x30 cutout vetting via `gemini-decision-1`.

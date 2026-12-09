@@ -14,6 +14,7 @@ from src.data_fetch import (
     fetch_fink_rubin_orphans,
     filter_slow_itf_tracklets,
     load_mpc_itf_cone,
+    load_mpc_itf_multi_cone,
 )
 from src.linking import link_heliocentric_tracklets
 from src.null_controls import apply_shifted_sky_null, run_validation_benchmark
@@ -206,22 +207,208 @@ def run_live_mode(
     return 0
 
 
+DEFAULT_SOUTHERN_ECLIPTIC_FIELDS: list[tuple[str, float, float]] = [
+    ("AQR_345", 345.0, -6.0),
+    ("AQR_337", 337.5, -9.0),
+    ("CAP_330", 330.0, -12.0),
+    ("CAP_322", 322.5, -14.5),
+    ("CAP_315", 315.0, -17.0),
+]
+
+
+def run_sweep_mode(
+    fields: list[tuple[str, float, float]] = DEFAULT_SOUTHERN_ECLIPTIC_FIELDS,
+    radius_deg: float = 1.0,
+    itf_radius_deg: float = 2.0,
+    min_year: int = 2024,
+    min_nights: int = 5,
+    max_orbit_rms_arcsec: float = 0.50,
+    n_null_trials: int = 3,
+    use_cached_fink: bool = False,
+    fetch_only: bool = False,
+    out_dir: Path = DATA_DIR,
+    seed: int = 42,
+) -> int:
+    """Run a multi-field Southern ecliptic sweep across MPC ITF + Fink Rubin X05 fields."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    itf_gz = download_mpc_itf(out_dir / "raw" / "itf.txt.gz")
+    print(f"[sweep] MPC ITF cached at {itf_gz} ({itf_gz.stat().st_size / 1e6:.1f} MB)", flush=True)
+
+    # Fetch or load Fink Rubin X05 alerts for each field
+    fink_by_field: dict[str, tuple[pd.DataFrame, int]] = {}
+    for name, ra_c, dec_c in fields:
+        fink_cache = out_dir / "raw" / f"fink_ra{ra_c:.1f}_dec{dec_c:.1f}_r{radius_deg:.1f}.parquet"
+        if use_cached_fink and fink_cache.exists():
+            df_f = pd.read_parquet(fink_cache)
+            fink_by_field[name] = (df_f, len(df_f))
+            print(f"[sweep] {name} ({ra_c}, {dec_c}): loaded {len(df_f)} cached Fink X05 alerts", flush=True)
+        else:
+            df_f, raw_n = fetch_fink_rubin_orphans(
+                ra_center_deg=ra_c,
+                dec_center_deg=dec_c,
+                radius_arcsec=radius_deg * 3600.0,
+                timeout=90,
+            )
+            fink_cache.parent.mkdir(parents=True, exist_ok=True)
+            df_f.to_parquet(fink_cache, index=False)
+            fink_by_field[name] = (df_f, raw_n)
+            print(f"[sweep] {name} ({ra_c}, {dec_c}): fetched {raw_n} Fink X05 alerts -> {len(df_f)} orphans", flush=True)
+
+    if fetch_only:
+        print("[sweep] --fetch-only complete; all field caches written to data/raw/.", flush=True)
+        return 0
+
+    # Single streaming pass over itf.txt.gz for all fields simultaneously
+    itf_specs = [(name, ra_c, dec_c, itf_radius_deg) for name, ra_c, dec_c in fields]
+    itf_by_field = load_mpc_itf_multi_cone(itf_gz, itf_specs, min_year=min_year)
+
+    summary_rows: list[dict[str, object]] = []
+    all_cand_rows: list[dict[str, object]] = []
+    ades_parts: list[pd.DataFrame] = []
+    cand_global_idx = 0
+
+    for f_idx, (name, ra_c, dec_c) in enumerate(fields):
+        itf_df = itf_by_field[name]
+        fink_df, fink_raw_n = fink_by_field[name]
+        itf_rep = filter_slow_itf_tracklets(itf_df, max_rate_arcsec_hr=15.0)
+
+        combined = pd.concat([itf_df, fink_df], ignore_index=True).sort_values("mjd_utc").reset_index(drop=True)
+        link_input = pd.concat([itf_rep, fink_df], ignore_index=True).sort_values("mjd_utc").reset_index(drop=True)
+        seed_mask = (link_input["source"] == "MPC_ITF").to_numpy()
+        x05_nights = int(fink_df["mjd_utc"].astype(int).nunique()) if len(fink_df) else 0
+
+        print(
+            f"[sweep] {name}: {len(itf_df)} ITF dets ({len(itf_rep)} slow seeds) + "
+            f"{len(fink_df)} X05 alerts ({x05_nights} nights)",
+            flush=True,
+        )
+
+        if len(itf_rep) == 0 or len(link_input) < min_nights:
+            cands = []
+            null_fp = 0
+        else:
+            cands = link_heliocentric_tracklets(
+                link_input,
+                r_grid_au=(15.0, 25.0, 40.0, 55.0),
+                rdot_grid_au_day=(0.0,),
+                cluster_tol_arcsec=25.0,
+                max_orbit_rms_arcsec=max_orbit_rms_arcsec,
+                min_nights=min_nights,
+                min_arc_days=14.0,
+                min_sky_motion_arcsec=3.0,
+                seed_mask=seed_mask,
+            )
+
+            null_fp = 0
+            for trial in range(n_null_trials):
+                null_df = apply_shifted_sky_null(link_input, seed=seed + 5000 + f_idx * 100 + trial)
+                null_cands = link_heliocentric_tracklets(
+                    null_df,
+                    r_grid_au=(15.0, 25.0, 40.0, 55.0),
+                    rdot_grid_au_day=(0.0,),
+                    cluster_tol_arcsec=25.0,
+                    max_orbit_rms_arcsec=max_orbit_rms_arcsec,
+                    min_nights=min_nights,
+                    min_arc_days=14.0,
+                    min_sky_motion_arcsec=3.0,
+                    seed_mask=seed_mask,
+                )
+                null_fp += len(null_cands)
+
+        det_to_source = dict(zip(combined["det_id"], combined["source"]))
+        det_to_stn = dict(zip(combined["det_id"], combined["stn"]))
+        for c in cands:
+            cand_global_idx += 1
+            cid = f"SWP{cand_global_idx:04d}"
+            sub = combined[combined["det_id"].isin(c.detection_ids)].copy()
+            sub["trkSub"] = cid
+            ades_parts.append(sub)
+            sources = sorted({det_to_source.get(d, "UNKNOWN") for d in c.detection_ids})
+            stations = sorted({det_to_stn.get(d, "???") for d in c.detection_ids})
+            all_cand_rows.append(
+                {
+                    "field": name,
+                    "linkage_id": cid,
+                    "n_detections": c.n_detections,
+                    "n_nights": c.n_nights,
+                    "arc_days": round(c.arc_days, 3),
+                    "r_init_au": c.r_init_au,
+                    "rms_arcsec": round(c.rms_arcsec, 4),
+                    "max_resid_arcsec": round(c.max_resid_arcsec, 4),
+                    "mean_rate_arcsec_hr": round(c.mean_rate_arcsec_hr, 3) if np.isfinite(c.mean_rate_arcsec_hr) else float("nan"),
+                    "ra_first_deg": round(float(sub["ra_deg"].iloc[0]), 6),
+                    "dec_first_deg": round(float(sub["dec_deg"].iloc[0]), 6),
+                    "mjd_first_utc": round(float(sub["mjd_utc"].iloc[0]), 6),
+                    "sources": "+".join(sources),
+                    "stations": "+".join(stations),
+                    "detection_ids": ";".join(c.detection_ids),
+                }
+            )
+
+        summary_rows.append(
+            {
+                "field": name,
+                "ra_center_deg": ra_c,
+                "dec_center_deg": dec_c,
+                "radius_deg": radius_deg,
+                "itf_radius_deg": itf_radius_deg,
+                "min_nights": min_nights,
+                "max_rms_arcsec": max_orbit_rms_arcsec,
+                "n_itf_detections": len(itf_df),
+                "n_itf_total_tracklets": int(itf_df["trk_orig"].nunique()) if len(itf_df) else 0,
+                "n_itf_slow_seeds": len(itf_rep),
+                "n_fink_alerts": fink_raw_n,
+                "n_fink_orphans": len(fink_df),
+                "n_x05_nights": x05_nights,
+                "n_candidates": len(cands),
+                "n_null_trials": n_null_trials,
+                "n_null_false_positives": null_fp,
+                "empirical_fpr_per_trial": round(null_fp / n_null_trials, 4) if n_null_trials > 0 else float("nan"),
+            }
+        )
+        print(f"[sweep] {name} done: candidates={len(cands)}, null_fp={null_fp}/{n_null_trials}", flush=True)
+
+    summary_df = pd.DataFrame(summary_rows)
+    summary_df.to_csv(out_dir / "sweep_summary.csv", index=False)
+
+    cand_df = pd.DataFrame(all_cand_rows)
+    cand_df.to_csv(out_dir / "sweep_candidates.csv", index=False)
+
+    if ades_parts:
+        export_ades_psv(pd.concat(ades_parts, ignore_index=True), out_dir / "sweep_candidates.psv")
+
+    tot_cands = int(summary_df["n_candidates"].sum())
+    tot_fp = int(summary_df["n_null_false_positives"].sum())
+    tot_trials = int(summary_df["n_null_trials"].sum())
+    print(
+        f"[sweep] COMPLETE across {len(fields)} fields: "
+        f"total_itf_slow_seeds={int(summary_df['n_itf_slow_seeds'].sum())}, "
+        f"total_x05_orphans={int(summary_df['n_fink_orphans'].sum())}, "
+        f"total_candidates={tot_cands}, total_null_fp={tot_fp}/{tot_trials}",
+        flush=True,
+    )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="MPC ITF + Rubin X05 orphan tracklet heliocentric orbit-linking pipeline."
     )
     parser.add_argument(
         "--mode",
-        choices=["benchmark", "live"],
+        choices=["benchmark", "live", "sweep"],
         default="benchmark",
-        help="Run offline synthetic validation benchmark or live archive pull.",
+        help="Run offline synthetic benchmark, single-field live pass, or multi-field Southern ecliptic sweep.",
     )
     parser.add_argument("--ra", type=float, default=345.0, help="Target field RA center (deg) for live mode.")
     parser.add_argument("--dec", type=float, default=-6.0, help="Target field Dec center (deg) for live mode.")
-    parser.add_argument("--radius-deg", type=float, default=1.0, help="Rubin cone search radius (deg) for live mode.")
+    parser.add_argument("--radius-deg", type=float, default=1.0, help="Rubin cone search radius (deg).")
     parser.add_argument("--itf-radius-deg", type=float, default=2.0, help="MPC ITF cone radius (deg) for multi-season overlap.")
-    parser.add_argument("--min-year", type=int, default=2024, help="Minimum MPC ITF year to include in live mode.")
+    parser.add_argument("--min-year", type=int, default=2024, help="Minimum MPC ITF year to include.")
+    parser.add_argument("--min-nights", type=int, default=5, help="Minimum distinct nights required in sweep mode.")
+    parser.add_argument("--max-rms", type=float, default=0.50, help="Maximum orbit RMS (arcsec) in sweep mode.")
     parser.add_argument("--use-cached-fink", action="store_true", help="Reuse cached Fink Parquet if present.")
+    parser.add_argument("--fetch-only", action="store_true", help="Only fetch and cache Fink alerts in sweep mode.")
     parser.add_argument(
         "--n-null-trials",
         type=int,
@@ -238,6 +425,18 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.mode == "benchmark":
         return run_benchmark_mode(n_null_trials=args.n_null_trials, seed=args.seed)
+    if args.mode == "sweep":
+        return run_sweep_mode(
+            radius_deg=args.radius_deg,
+            itf_radius_deg=args.itf_radius_deg,
+            min_year=args.min_year,
+            min_nights=args.min_nights,
+            max_orbit_rms_arcsec=args.max_rms,
+            n_null_trials=args.n_null_trials,
+            use_cached_fink=args.use_cached_fink,
+            fetch_only=args.fetch_only,
+            seed=args.seed,
+        )
 
     return run_live_mode(
         ra_deg=args.ra,

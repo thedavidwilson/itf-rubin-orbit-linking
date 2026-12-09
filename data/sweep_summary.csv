@@ -1,0 +1,6 @@
+field,ra_center_deg,dec_center_deg,radius_deg,itf_radius_deg,min_nights,max_rms_arcsec,n_itf_detections,n_itf_total_tracklets,n_itf_slow_seeds,n_fink_alerts,n_fink_orphans,n_x05_nights,n_candidates,n_null_trials,n_null_false_positives,empirical_fpr_per_trial
+AQR_345,345.0,-6.0,1.0,2.0,5,0.5,2053,600,14,2621,2621,8,0,3,0,0.0
+AQR_337,337.5,-9.0,1.0,2.0,5,0.5,1309,386,10,5493,5493,9,0,3,0,0.0
+CAP_330,330.0,-12.0,1.0,2.0,5,0.5,1602,478,4,5297,5297,7,0,3,0,0.0
+CAP_322,322.5,-14.5,1.0,2.0,5,0.5,1231,361,8,3704,3704,5,0,3,0,0.0
+CAP_315,315.0,-17.0,1.0,2.0,5,0.5,1306,393,10,9615,9615,5,0,3,0,0.0

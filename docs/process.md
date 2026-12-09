@@ -41,6 +41,6 @@ Before publishing results or submitting ADES linkages to the MPC, the repository
 ```bash
 uv sync --extra dev
 uv run python -m src.pipeline --mode benchmark
-uv run python -m src.pipeline --mode live --ra 345.0 --dec -6.0 --radius-deg 1.0 --itf-radius-deg 2.0 --min-year 2024
+uv run python -m src.pipeline --mode sweep --min-nights 5 --max-rms 0.50
 uv run pytest -v
 ```

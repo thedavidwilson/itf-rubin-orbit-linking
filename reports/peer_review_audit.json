@@ -2,6 +2,26 @@
   "repo_path": "C:\\Users\\theda\\.gemini\\antigravity\\scratch\\itf-rubin-orbit-linking",
   "catalog_checks": {},
   "bibtex_checks": {},
+  "library_reuse_checks": {
+    "pyproject_found": true,
+    "n_declared_dependencies": 14,
+    "pinned_astro_libraries": {
+      "archive_io": [
+        "astropy",
+        "astroquery",
+        "fink-client"
+      ],
+      "orbital_solar": [
+        "rebound"
+      ],
+      "stats_diff": [
+        "jax"
+      ]
+    },
+    "unpinned_declared_astro_libraries": [],
+    "missing_from_pyproject_imports": [],
+    "reinvented_wheel_flags": []
+  },
   "static_code_flags": [],
   "prose_results": [
     {
@@ -9,8 +29,8 @@
       "flagged_phrases": [],
       "em_dashes": 3,
       "sentence_count": 15,
-      "mean_sentence_words": 27.3,
-      "stdev_sentence_words": 16.6,
+      "mean_sentence_words": 27.4,
+      "stdev_sentence_words": 16.9,
       "duplicate_sentences": [],
       "file_path": "README.md"
     },
@@ -19,18 +39,18 @@
       "flagged_phrases": [],
       "em_dashes": 5,
       "sentence_count": 13,
-      "mean_sentence_words": 36.3,
-      "stdev_sentence_words": 32.3,
+      "mean_sentence_words": 35.8,
+      "stdev_sentence_words": 32.4,
       "duplicate_sentences": [],
       "file_path": "docs\\process.md"
     },
     {
       "flagged_words": [],
       "flagged_phrases": [],
-      "em_dashes": 9,
-      "sentence_count": 16,
-      "mean_sentence_words": 32.2,
-      "stdev_sentence_words": 23.9,
+      "em_dashes": 13,
+      "sentence_count": 11,
+      "mean_sentence_words": 53.5,
+      "stdev_sentence_words": 48.4,
       "duplicate_sentences": [],
       "file_path": "docs\\results.md"
     },

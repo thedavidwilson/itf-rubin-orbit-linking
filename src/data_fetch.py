@@ -257,6 +257,111 @@ def load_mpc_itf_cone(
     return pd.DataFrame(rows)
 
 
+def load_mpc_itf_multi_cone(
+    itf_gz_path: Path | str,
+    fields: list[tuple[str, float, float, float]],
+    min_year: int = 2024,
+    allowed_stations: Iterable[str] | None = None,
+) -> dict[str, pd.DataFrame]:
+    """Stream-parse compressed MPC ITF once and partition detections into multiple sky cones.
+
+    Parameters
+    ----------
+    fields : list of (field_name, ra_center_deg, dec_center_deg, radius_deg)
+    """
+    allowed = set(allowed_stations) if allowed_stations is not None else set(MPC_OBSERVATORIES.keys())
+    boxes = []
+    for name, ra_c, dec_c, rad in fields:
+        cos_d = max(np.cos(np.deg2rad(dec_c)), 0.1)
+        boxes.append(
+            (
+                name,
+                ra_c,
+                dec_c,
+                rad,
+                max(-90.0, dec_c - rad - 1.1),
+                min(90.0, dec_c + rad + 1.1),
+                min(180.0, (rad + 0.1) / cos_d),
+            )
+        )
+    global_dec_min = min(b[4] for b in boxes)
+    global_dec_max = max(b[5] for b in boxes)
+
+    rows_by_field: dict[str, list[dict[str, object]]] = {b[0]: [] for b in boxes}
+    det_counter = 0
+
+    with gzip.open(itf_gz_path, "rt", encoding="ascii", errors="ignore") as fh:
+        for line in fh:
+            if len(line) < 80:
+                continue
+            stn = line[77:80].strip()
+            if stn not in allowed:
+                continue
+            try:
+                yr = int(line[15:19])
+            except ValueError:
+                continue
+            if yr < min_year:
+                continue
+
+            dec_raw = line[44:56].strip()
+            if len(dec_raw) < 3:
+                continue
+            try:
+                sign = -1.0 if dec_raw[0] == "-" else 1.0
+                d_int = float(dec_raw[1:3] if dec_raw[0] in "+-" else dec_raw[0:2])
+                dec_approx = sign * (d_int + 0.5)
+            except ValueError:
+                continue
+            if not (global_dec_min <= dec_approx <= global_dec_max):
+                continue
+
+            rec = parse_mpc80_line(line)
+            if rec is None:
+                continue
+            ra_val = float(rec["ra_deg"])
+            dec_val = float(rec["dec_deg"])
+
+            for name, ra_c, dec_c, rad, d_min, d_max, ra_half in boxes:
+                if not (d_min <= dec_val <= d_max):
+                    continue
+                dra = abs(((ra_val - ra_c + 180.0) % 360.0) - 180.0)
+                if dra > ra_half:
+                    continue
+                sep_deg = float(angular_separation_arcsec(ra_val, dec_val, ra_c, dec_c)) / 3600.0
+                if sep_deg > rad:
+                    continue
+                det_counter += 1
+                rows_by_field[name].append(
+                    {
+                        "det_id": f"ITF_{rec['trk_id']}_{det_counter:06d}",
+                        "source": "MPC_ITF",
+                        "trk_orig": str(rec["trk_id"]),
+                        "mjd_utc": float(rec["mjd_utc"]),
+                        "ra_deg": ra_val,
+                        "dec_deg": dec_val,
+                        "rms_ra_arcsec": 0.15,
+                        "rms_dec_arcsec": 0.15,
+                        "mag": float(rec["mag"]),
+                        "rms_mag": float("nan"),
+                        "band": str(rec["band"]),
+                        "stn": str(rec["stn"]),
+                        "astCat": "Gaia3",
+                        "photCat": "Gaia3",
+                    }
+                )
+
+    empty_cols = [
+        "det_id", "source", "trk_orig", "mjd_utc", "ra_deg", "dec_deg",
+        "rms_ra_arcsec", "rms_dec_arcsec", "mag", "rms_mag", "band",
+        "stn", "astCat", "photCat",
+    ]
+    return {
+        name: (pd.DataFrame(rlist) if rlist else pd.DataFrame(columns=empty_cols))
+        for name, rlist in rows_by_field.items()
+    }
+
+
 def filter_slow_itf_tracklets(
     itf_df: pd.DataFrame,
     max_rate_arcsec_hr: float = 15.0,
