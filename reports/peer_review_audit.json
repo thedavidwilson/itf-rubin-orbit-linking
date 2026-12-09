@@ -86,9 +86,9 @@
       "flagged_words": [],
       "flagged_phrases": [],
       "em_dashes": 3,
-      "sentence_count": 30,
-      "mean_sentence_words": 44.9,
-      "stdev_sentence_words": 77.4,
+      "sentence_count": 31,
+      "mean_sentence_words": 44.3,
+      "stdev_sentence_words": 76.2,
       "duplicate_sentences": [],
       "file_path": "paper\\rnaas_rubin_tno_recoveries.tex"
     }

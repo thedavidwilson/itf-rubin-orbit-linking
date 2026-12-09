@@ -36,7 +36,7 @@ Building on the initial 5-field ITF-seeded sweep ([`../data/sweep_summary.csv`](
 | `ECL_330` | `330.0°, -12.2°` | 2,219 (655) | 8 | 12,434 (9) | 0 | 0 / 2 |
 | `ECL_333` | `333.5°, -10.9°` | 1,819 (539) | 5 | 11,186 (9) | 0 | 0 / 2 |
 | `ECL_337` | `337.0°, -9.6°` | 2,112 (623) | 5 | 11,296 (9) | 0 | 0 / 2 |
-| **Total** | **63.6 deg²** | **16,030 (4,668)** | **86** | **123,491 (4–10)** | **5 (2 unique KBOs)** | **0 / 18** |
+| **Total** | **63.6 deg²** | **16,430 (4,668)** | **86** | **123,491 (4–10)** | **5 (2 unique KBOs)** | **0 / 18** |
 
 ### Blind Real-Sky Recoveries Verified via IMCCE SkyBot
 
@@ -51,7 +51,7 @@ Both distinct real-sky linkages recovered from Rubin `X05` unassociated alerts (
 
 ## 3. Off-Ecliptic Discovery Hunt (`113.1 deg²`, 16 Flanking Tiles at $\beta \approx \pm 3.5^\circ$)
 
-To target less-mined high-inclination KBOs, resonant TNOs, SDOs, and Centaurs, we swept 16 flanking tiles (`ECLN_316`–`340` and `ECLS_316`–`340`, `113.1 deg²`, **174,958** live Rubin `X05` alerts + **31,730** MPC ITF detections, 193 slow seeds; full per-tile log in [`../data/discovery_hunt_summary.csv`](../data/discovery_hunt_summary.csv)). All **32 shifted-sky null trials produced 0 false positives** (bringing the combined 176.7 deg² null calibration to **0 / 50 trials**).
+To target less-mined high-inclination KBOs, resonant TNOs, SDOs, and Centaurs, we swept 16 flanking tiles (`ECLN_316`–`340` and `ECLS_316`–`340`, `113.1 deg²`, **174,958** live Rubin `X05` alerts + **32,077** MPC ITF detections, 193 slow seeds; full per-tile log in [`../data/discovery_hunt_summary.csv`](../data/discovery_hunt_summary.csv)). All **32 shifted-sky null trials produced 0 false positives** (bringing the combined 176.7 deg² null calibration to **0 / 50 trials**).
 
 Five distinct outer-Solar-System objects survived (`RMS = 22.9–74.6 mas`), exported to MPC ADES PSV v2022 in [`../data/discovery_hunt_candidates.psv`](../data/discovery_hunt_candidates.psv) and cataloged in [`../data/discovery_hunt_skybot_matches.csv`](../data/discovery_hunt_skybot_matches.csv) and [`../data/vetted_orbits_summary.csv`](../data/vetted_orbits_summary.csv). Cross-checking against the daily **MPC MPChecker** database (1,601,078 objects, [`../data/mpchecker_results.txt`](../data/mpchecker_results.txt)) and matching fitted `rebound` velocity vectors (`mot`, `PA`) confirmed all five as **100% pure blind second-opposition recoveries of 2025 TNOs** flagged `TNO : Very desirable` by the MPC—including a **`2.1 arcmin` (`127"`) off-ephemeris line-of-variation recovery of the `40d`-arc 2:1 Resonant Twotino `2025 OO737`**!
 
@@ -85,7 +85,7 @@ Expanding outside the 2025 Aquarius–Capricornus core into **Scorpius** (`SCO_2
 * **`2025 NE192`** (`PSC_350S`, 4 nights, `0.0606"` RMS, `V = 23.0`)
 * **`2025 NB192`** (`PSC_350S`, 4 nights, `0.0739"` RMS, `V = 22.8`)
 
-This brings the full 37-tile (**261.5 deg² / 504,567 Rubin `X05` alerts**) master catalog in [`../data/mpc_22_tno_nbody_summary.csv`](../data/mpc_22_tno_nbody_summary.csv) and [`../data/mpc_22_tno_recoveries.psv`](../data/mpc_22_tno_recoveries.psv) to **22 / 22 (100% pure) verified blind second-opposition TNO recoveries** (111 unique `X05` observations, median full Sun + 8-planet N-body RMS = **41.7 mas**), every one flagged `TNO : Very desirable` by the Minor Planet Center.
+This brings the full 37-tile (**261.5 deg² / 504,567 Rubin `X05` alerts**) master catalog in [`../data/mpc_22_tno_nbody_summary.csv`](../data/mpc_22_tno_nbody_summary.csv) and [`../data/mpc_22_tno_recoveries.psv`](../data/mpc_22_tno_recoveries.psv) to **22 / 22 (100% pure) verified blind second-opposition TNO recoveries** (111 unique `X05` observations, median full Sun + 8-planet N-body RMS = **41.8 mas**), every one flagged `TNO : Very desirable` by the Minor Planet Center.
 
 ![22 Verified TNO Recoveries Summary](../figures/22_tno_recoveries_summary.png)
 
