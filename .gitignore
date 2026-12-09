@@ -13,6 +13,8 @@ data/*.fits.gz
 data/*.parquet
 data/*.csv
 !data/validation_summary.csv
+!data/live_run_summary.csv
+!data/live_candidates.csv
 .env
 *.json.key
 

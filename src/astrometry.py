@@ -278,6 +278,7 @@ def predict_astrometry_with_light_time(
     obs_pos_au: np.ndarray,
     gm: float = GM_SSB_AU3_DAY2,
     n_iter: int = 4,
+    max_step_days: float = 10.0,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Predict topocentric ICRS (RA, Dec) and range (AU) with iterative light-travel time.
 
@@ -290,14 +291,14 @@ def predict_astrometry_with_light_time(
 
     # Initial pass without light-time delay
     dt = obs_tdb - epoch_tdb_mjd
-    r_target, _ = propagate_kepler_rk4(r0_au, v0_au_day, dt, gm=gm)
+    r_target, _ = propagate_kepler_rk4(r0_au, v0_au_day, dt, gm=gm, max_step_days=max_step_days)
     rho_vec = r_target - obs_pos
     delta_au = np.linalg.norm(rho_vec, axis=-1)
 
     for _ in range(n_iter):
         light_time_days = delta_au / C_AU_PER_DAY
         dt_emit = (obs_tdb - light_time_days) - epoch_tdb_mjd
-        r_target, _ = propagate_kepler_rk4(r0_au, v0_au_day, dt_emit, gm=gm)
+        r_target, _ = propagate_kepler_rk4(r0_au, v0_au_day, dt_emit, gm=gm, max_step_days=max_step_days)
         rho_vec = r_target - obs_pos
         delta_au = np.linalg.norm(rho_vec, axis=-1)
 

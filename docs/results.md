@@ -21,20 +21,21 @@ Before running on live MPC ITF and Rubin `X05` orphan alerts, we validate the or
 
 ---
 
-## 2. Live MPC ITF + Rubin `X05` Candidate Funnel
+## 2. Live MPC ITF + Rubin `X05` Pilot Field (`RA = 345.0°`, `Dec = -6.0°`)
 
-*No live archive query has been run yet. This table will be populated after executing `--mode live` and completing archival 30x30 stamp verification.*
+We executed the first live cross-survey pull on 2026-12-09 targeting a Southern ecliptic field in Aquarius (`RA = 345.0°`, `Dec = -6.0°`, Rubin `X05` cone `1.0°`, MPC ITF cone `2.0°`, `>= 2024`). Metrics below are synchronized with [`../data/live_run_summary.csv`](../data/live_run_summary.csv).
 
 | Stage | Filter / Check | Surviving Sources |
 | :--- | :--- | :--- |
-| 1. Initial Query | MPC ITF + Rubin `X05` orphans ($1\text{–}5''\,\text{hr}^{-1}$) | *Pending live pull* |
-| 2. Heliocentric Linking | $\ge 4$ nights, arc $\ge 20\,\text{days}$, RMS $\le 1.0''$ | *Pending live pull* |
-| 3. Stamp Vetting | `gemini-decision-1` PSF check on 30x30 cutouts | *Pending live pull* |
-| 4. Known-Object Check | Unmatched in MPC MPChecker / SkyBot | *Pending live pull* |
+| 1. Live Archive Pull | MPC ITF (`itf.txt.gz`, 129.7 MB) + Fink Rubin `X05` (`r:ssObjectId == 0`) | 2,053 ITF detections + 2,621 Rubin `X05` alerts |
+| 2. Slow-Mover ITF Filter | Intra-night rate $\le 15''\,\text{hr}^{-1}$ (rejecting Main Belt tracklets) | 14 slow ITF tracklet seeds (from 600 tracklets) + 2,621 `X05` alerts |
+| 3. Heliocentric Linking | $\ge 4$ nights, arc $\ge 14\,\text{days}$, sky motion $\ge 3''$, RMS $\le 1.0''$ | 0 candidates |
+| 4. Shifted-Sky Null Control | 3 per-night sky-shifted trials on identical real-sky table | 1 false positive (`0.3333 / trial`) |
 
 ---
 
 ## 3. Caveats & Next Steps
 
-* **Two-body vs. full N-body propagation:** The current scaffold uses barycentric RK4 two-body propagation (`GM_SSB`), which is accurate to sub-arcsecond precision over multi-month arcs for objects beyond 15 AU. Multi-year linkages or Centaurs passing close to giant planets should be refined with a full N-body integrator (`assist` / `REBOUND` / `Find_Orb`) prior to official MPC ADES submission.
-* **Live data pull:** Running `--mode live` requires network access to the MPC ITF archive and Fink/Pitt-Google BigQuery endpoints, plus `GEMINI_API_KEY` for `gemini-decision-1` cutout vetting.
+* **Empirical false-positive floor at 4 nights:** The live shifted-sky null control produced 1 spurious 4-night linkage across 3 trials (`0.3333 / trial`) in a dense 2,621-point Rubin field. Scaling to wider ecliptic surveys (`50–200 deg²`) will require tightening the threshold to $\ge 5$ nights or $\text{RMS} \le 0.5''$ and enforcing intra-night ITF velocity-vector alignment.
+* **Two-body vs. full N-body propagation:** The current pipeline uses barycentric RK4 two-body propagation (`GM_SSB`), which is accurate to sub-arcsecond precision over multi-month arcs for objects beyond 15 AU. Multi-year linkages or Centaurs passing close to giant planets should be refined with a full N-body integrator (`assist` / `REBOUND` / `Find_Orb`) prior to official MPC ADES submission.
+* **Fink conesearch multiplicity:** Fink's `/api/v1/conesearch` endpoint returns one record per `diaObjectId` (its latest alert). For full multi-epoch orphan history across all Rubin nights, future multi-field sweeps should pair Fink `/api/v1/sources` or Pitt-Google BigQuery (`pitt_google_bigquery_orphan_sql`) with archival 30x30 cutout vetting via `gemini-decision-1`.

@@ -1,0 +1,2 @@
+ra_center_deg,dec_center_deg,radius_deg,itf_radius_deg,min_year,n_itf_detections,n_itf_tracklets,n_fink_raw_alerts,n_fink_orphans,n_linker_input,n_candidates,n_null_trials,n_null_false_positives,empirical_fpr_per_trial
+345.0,-6.0,1.0,2.0,2024,2053,14,2621,2621,2635,0,3,1,0.3333

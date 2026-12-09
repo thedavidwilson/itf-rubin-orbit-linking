@@ -208,17 +208,17 @@ def fit_barycentric_orbit(
         r_vec = x[:3]
         v_vec = x[3:]
         ra_p, dec_p, _ = predict_astrometry_with_light_time(
-            r_vec, v_vec, epoch_tdb, mjd, obs, gm=gm, n_iter=3
+            r_vec, v_vec, epoch_tdb, mjd, obs, gm=gm, n_iter=2, max_step_days=15.0
         )
         dra, ddec = astrometric_residuals_arcsec(ra, dec, ra_p, dec_p)
         return np.concatenate([dra, ddec])
 
-    res = least_squares(residual_fn, x0, method="lm", max_nfev=200)
+    res = least_squares(residual_fn, x0, method="lm", max_nfev=60)
     r_fit = res.x[:3]
     v_fit = res.x[3:]
 
     ra_p, dec_p, _ = predict_astrometry_with_light_time(
-        r_fit, v_fit, epoch_tdb, mjd, obs, gm=gm, n_iter=4
+        r_fit, v_fit, epoch_tdb, mjd, obs, gm=gm, n_iter=4, max_step_days=5.0
     )
     sep = angular_separation_arcsec(ra, dec, ra_p, dec_p)
     rms = float(np.sqrt(np.mean(sep ** 2)))
@@ -234,6 +234,8 @@ def link_heliocentric_tracklets(
     max_orbit_rms_arcsec: float = 1.5,
     min_nights: int = 3,
     min_arc_days: float = 10.0,
+    min_sky_motion_arcsec: float = 3.0,
+    seed_mask: np.ndarray | None = None,
 ) -> list[CandidateLinkage]:
     """Link multi-night detections via heliocentric orbit-plane projection and orbit fitting.
 
@@ -254,6 +256,11 @@ def link_heliocentric_tracklets(
         Minimum distinct observing nights (integer MJD bins) required.
     min_arc_days : float
         Minimum temporal arc length (days) required for a valid linkage.
+    min_sky_motion_arcsec : float
+        Minimum total sky displacement (arcsec) across the arc to reject static stars/AGN.
+    seed_mask : np.ndarray of bool, optional
+        Boolean mask (aligned with ``detections`` before sorting, or None for all rows)
+        restricting pairwise track seeding while still matching inliers across all rows.
     """
     required = {"det_id", "mjd_utc", "ra_deg", "dec_deg", "stn"}
     missing = required - set(detections.columns)
@@ -263,7 +270,12 @@ def link_heliocentric_tracklets(
     if len(detections) < min_nights:
         return []
 
-    df = detections.sort_values("mjd_utc").reset_index(drop=True)
+    sort_order = np.argsort(detections["mjd_utc"].to_numpy(dtype=np.float64), kind="mergesort")
+    df = detections.iloc[sort_order].reset_index(drop=True)
+    if seed_mask is not None:
+        seed_sorted = np.asarray(seed_mask, dtype=bool)[sort_order]
+    else:
+        seed_sorted = np.ones(len(df), dtype=bool)
     mjd = df["mjd_utc"].to_numpy(dtype=np.float64)
     ra = df["ra_deg"].to_numpy(dtype=np.float64)
     dec = df["dec_deg"].to_numpy(dtype=np.float64)
@@ -306,22 +318,26 @@ def link_heliocentric_tracklets(
             if n_v < min_nights:
                 continue
 
-            # Seed linear tracks from pairs separated by at least 2 days
+            # Seed linear tracks from each seed point i paired with any later point j (span >= 2 d)
+            # using vectorized NumPy filtering on barycentric angular rate (<= 180 arcsec/day).
+            seed_v = np.nonzero(seed_sorted[valid_idx])[0]
             seen_clusters: set[tuple[int, ...]] = set()
-            for i in range(n_v):
-                for j in range(i + 1, n_v):
-                    span_ij = dt_v[j] - dt_v[i]
-                    if span_ij < 2.0:
-                        continue
+            for i_raw in seed_v:
+                i = int(i_raw)
+                span_all = dt_v - dt_v[i]
+                cand_j = np.nonzero(span_all >= 2.0)[0]
+                if len(cand_j) == 0:
+                    continue
+                vx_all = (tx[cand_j] - tx[i]) / span_all[cand_j]
+                vy_all = (ty[cand_j] - ty[i]) / span_all[cand_j]
+                slow_mask = np.hypot(vx_all, vy_all) <= 180.0
+                cand_j = cand_j[slow_mask]
+                vx_all = vx_all[slow_mask]
+                vy_all = vy_all[slow_mask]
 
-                    vx = (tx[j] - tx[i]) / span_ij
-                    vy = (ty[j] - ty[i]) / span_ij
-                    # Outer-Solar-System barycentric angular rate ceiling (~150 arcsec/day)
-                    if np.hypot(vx, vy) > 180.0:
-                        continue
-
-                    pred_x = tx[i] + vx * (dt_v - dt_v[i])
-                    pred_y = ty[i] + vy * (dt_v - dt_v[i])
+                for j_idx, vx, vy in zip(cand_j, vx_all, vy_all):
+                    pred_x = tx[i] + vx * span_all
+                    pred_y = ty[i] + vy * span_all
                     resid = np.hypot(tx - pred_x, ty - pred_y)
 
                     inliers = np.nonzero(resid <= cluster_tol_arcsec)[0]
@@ -339,6 +355,13 @@ def link_heliocentric_tracklets(
                     seen_clusters.add(cluster_key)
 
                     sel = np.array(cluster_key, dtype=np.int64)
+                    # Reject stationary stars/AGN with negligible total sky displacement
+                    total_disp = float(
+                        angular_separation_arcsec(ra[sel[0]], dec[sel[0]], ra[sel[-1]], dec[sel[-1]])
+                    )
+                    if total_disp < min_sky_motion_arcsec:
+                        continue
+
                     try:
                         r_fit, v_fit, epoch_tdb, rms, max_res = fit_barycentric_orbit(
                             mjd[sel], ra[sel], dec[sel], obs_pos[sel], r_init_au=r0
