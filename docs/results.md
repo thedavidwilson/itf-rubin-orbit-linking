@@ -89,6 +89,16 @@ This brings the full 37-tile (**261.5 deg² / 504,567 Rubin `X05` alerts**) mast
 
 ![22 Verified TNO Recoveries Summary](../figures/22_tno_recoveries_summary.png)
 
+### Joint 2025+2026 N-Body Verification & Full 22-TNO Cutout Gallery
+
+To verify the two largest-offset LOV recoveries unambiguously, we combined the official 2025 MPC `X05` observations (retrieved from the MPC `get-obs` API) with our 2026 Rubin `X05` recoveries and fitted single joint Sun + 8-planet N-body `rebound` (`IAS15`) orbits ([`../data/joint_2025_2026_lov_verification.csv`](../data/joint_2025_2026_lov_verification.csv)):
+* **`2025 OO737`** (`2.12'` offset): 13 (2025) + 5 (2026) = **18 observations over 358.1 days**, `r_bary = 46.13 AU`, **joint N-body RMS = `0.1601"`**.
+* **`2025 OU344`** (`1.57'` offset): 15 (2025) + 4 (2026) = **19 observations over 482.7 days**, `r_bary = 41.45 AU`, **joint N-body RMS = `0.1703"`**.
+
+Visual inspection of first- and last-epoch 30x30 Rubin Science and Difference cutouts confirms clean, unblended astronomical PSFs for all 22 objects:
+
+![All 22 Verified TNOs 30x30 Cutout Gallery](../figures/all_22_tno_cutouts_gallery.png)
+
 ---
 
 ## 6. Caveats & Next Steps
