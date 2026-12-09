@@ -49,8 +49,23 @@ Both distinct real-sky linkages recovered from Rubin `X05` unassociated alerts (
 
 ---
 
-## 3. Caveats & Next Steps
+## 3. Off-Ecliptic Discovery Hunt (`113.1 deg²`, 16 Flanking Tiles at $\beta \approx \pm 3.5^\circ$)
 
-* **Empirical false-positive suppression verified:** Across 63.6 deg² and 123,491 Rubin alerts, the 5-night / `0.50"` RMS threshold achieved **0 / 18** shifted-sky null false positives while blindly recovering 2 genuine ~42 AU Classical KBOs (`2025 LU2` and `2025 LP3`).
-* **Scaling to unclaimed discoveries:** Because both recovered objects were 2025 KBOs at `i ~ 22.4`, extending this exact KD-tree pipeline to fainter magnitudes (`i = 23.0–24.5`) over a wider `200–500 deg²` ecliptic strip via Pitt-Google BigQuery (`pitt_google_bigquery_orphan_sql`) is the direct path to genuinely unclaimed KBO and Centaur discoveries.
+To target less-mined high-inclination KBOs, resonant TNOs, SDOs, and Centaurs, we swept 16 flanking tiles (`ECLN_316`–`340` and `ECLS_316`–`340`, `113.1 deg²`, **174,958** live Rubin `X05` alerts + **31,730** MPC ITF detections, 193 slow seeds; full per-tile log in [`../data/discovery_hunt_summary.csv`](../data/discovery_hunt_summary.csv)). All **32 shifted-sky null trials produced 0 false positives** (bringing the combined 176.7 deg² null calibration to **0 / 50 trials**).
+
+Five distinct outer-Solar-System objects survived (`RMS = 22.9–43.4 mas`), exported to MPC ADES PSV v2022 in [`../data/discovery_hunt_candidates.psv`](../data/discovery_hunt_candidates.psv) and cataloged in [`../data/discovery_hunt_skybot_matches.csv`](../data/discovery_hunt_skybot_matches.csv):
+
+| Candidate | Tile | Nights (Dets) | Arc (d) | Orbit RMS | Rate (`"/hr`) | Rubin Photometry | IMCCE SkyBot (`300"` Check) | Status |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- | :--- | :--- |
+| `SWP0001` | `ECLN_326` | 5 (5) | 14.94 | `0.0434"` | 2.47 | `i = 22.69–22.90` | **`2025 MA351`** (3:2 Resonant KBO, 32.30 AU, `2.5"` offset) | Blind recovery |
+| **`SWP0002`** | `ECLN_330` | 5 (5) | 14.94 | **`0.0290"`** | 1.79 | `i = 22.87–23.10` | **No match** (nearest TNO > 120" & different rate) | **Unclaimed candidate** |
+| **`SWP0003`** | `ECLS_326` | 5 (5) | 15.88 | **`0.0229"`** | 2.36 | `i = 22.63–23.03`, `r = 23.53` | **No match** (0 TNOs/Centaurs within 300") | **Unclaimed candidate** |
+| **`SWP0004` / `0005`** | `ECLS_333` | 5 (6) | 17.93 | **`0.0393"`** | 2.04 | `i = 22.76–23.07`, `r = 23.24` | **No match** (0 TNOs/Centaurs within 300") | **Unclaimed candidate** |
+| `SWP0006` | `ECLS_340` | 6 (6) | 17.94 | `0.0279"` | 1.14 | `i = 22.80–23.16`, `r = 23.33` | **`2025 NY190`** (Detached KBO, 55.76 AU, `13.5"` offset) | Blind recovery |
+
+---
+
+## 4. Caveats & Next Steps
+
+* **Required vetting before official MPC discovery claims:** `SWP0002`, `SWP0003`, and `SWP0004/0005` are SkyBot-negative within 300" and sit at `0 / 50` empirical null false positives, but remain *candidate* unclaimed TNOs until (1) checked against the daily **MPC MPChecker** database (in case of very recent 2026 designations not yet synced to SkyBot) and (2) visually verified on **30x30 arcsecond Rubin cutouts** via `gemini-decision-1`.
 * **Two-body vs. full N-body planetary perturbations:** The current pipeline uses `rebound` (`IAS15`) in the barycentric `GM_SSB` two-body approximation, which is accurate to sub-arcsecond precision over multi-month arcs for objects beyond 15 AU. Multi-year linkages or Centaurs passing close to giant planets should include full planetary perturbations in `rebound` (or `assist` / `Find_Orb` on Linux/macOS) prior to official MPC ADES submission.

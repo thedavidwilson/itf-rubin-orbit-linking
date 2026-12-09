@@ -20,6 +20,9 @@ data/*.csv
 !data/wide_sweep_summary.csv
 !data/wide_sweep_candidates.csv
 !data/wide_sweep_skybot_matches.csv
+!data/discovery_hunt_summary.csv
+!data/discovery_hunt_candidates.csv
+!data/discovery_hunt_skybot_matches.csv
 .env
 *.json.key
 

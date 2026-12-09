@@ -14,13 +14,15 @@ Meanwhile, the Rubin Observatory public alert stream (distributed via Fink and P
 
 ## Current Status & Validation Results
 
-> *Metrics below are synchronized with [`data/validation_summary.csv`](data/validation_summary.csv) (offline synthetic calibration), [`data/wide_sweep_summary.csv`](data/wide_sweep_summary.csv) (9-tile 63.6 deg² Southern ecliptic sweep), and [`data/wide_sweep_skybot_matches.csv`](data/wide_sweep_skybot_matches.csv) (IMCCE SkyBot vetting).*
+> *Metrics below are synchronized with [`data/validation_summary.csv`](data/validation_summary.csv) (offline synthetic calibration), [`data/wide_sweep_summary.csv`](data/wide_sweep_summary.csv) & [`data/wide_sweep_skybot_matches.csv`](data/wide_sweep_skybot_matches.csv) (9-tile ecliptic core, 63.6 deg²), and [`data/discovery_hunt_summary.csv`](data/discovery_hunt_summary.csv) & [`data/discovery_hunt_skybot_matches.csv`](data/discovery_hunt_skybot_matches.csv) (16-tile off-ecliptic hunt, 113.1 deg²).*
 
-* **63.6 deg² Southern ecliptic wide sweep (`RA = 309.0°–337.0°`, `Dec = -18.6° to -9.6°`, 9 tiles at `r = 1.5°` Rubin / `2.5°` ITF, `>= 2024`):** Screened 16,030 MPC ITF detections (4,668 tracklets; 86 slow outer-Solar-System seeds) and **123,491** live Fink Rubin `X05` orphan alerts (`r:ssObjectId == 0`) using our KD-tree intra-Rubin + ITF linker (`min_nights = 5`, `RMS <= 0.50 arcsec`).
-* **Blind real-sky KBO recoveries:** Recovered **2 genuine ~42 AU Classical Kuiper Belt Objects** blindly from Rubin `X05` orphan alerts (0 unclaimed new discoveries):
-  * **`2025 LU2`** (`ECL_323`): 7 detections across 5 nights, **139.7-day arc** (June–November 2026 including prograde turnaround), `RMS = 0.1026 arcsec`, `r_helio = 41.76 AU`, offset `2.39 arcsec` from SkyBot ephemeris (`i = 22.07–22.70`).
-  * **`2025 LP3`** (`ECL_326`): 5 detections across 5 nights, **15.9-day arc**, `RMS = 0.0345 arcsec` (34.5 mas), `r_helio = 41.58 AU`, offset `6.33 arcsec` from SkyBot ephemeris (`i = 22.38–22.48`, `r = 22.79`).
-* **Live shifted-sky null control (63.6 deg² sweep):** **0 false positives across 18 trials** (`empirical FPR = 0.0 / trial`).
+* **Total Southern ecliptic survey completed (`176.7 deg²`, 25 tiles at `r = 1.5°` Rubin / `2.5°` ITF, `>= 2024`):** Screened **298,449** live Fink Rubin `X05` orphan alerts (`r:ssObjectId == 0`) and **47,760** MPC ITF detections (279 slow outer-Solar-System seeds) using our KD-tree intra-Rubin + ITF linker (`min_nights = 5`, `RMS <= 0.50 arcsec`).
+* **Empirical shifted-sky null controls (`176.7 deg²`):** **0 false positives across 50 trials** (`empirical FPR = 0.0 / trial`).
+* **Blind recoveries of known 2025 KBOs (4 objects):** Recovered **`2025 LU2`** (41.76 AU Classical KBO, 139.7-day arc, `0.1026"` RMS), **`2025 LP3`** (41.58 AU Classical KBO, `0.0345"` RMS), **`2025 MA351`** (32.30 AU 3:2 Resonant KBO, `0.0434"` RMS), and **`2025 NY190`** (55.76 AU Detached KBO, 6 nights, `0.0279"` RMS)—all unassociated in Rubin `ssObjectId = 0`.
+* **SkyBot-negative outer-Solar-System discovery candidates (3 objects, pending MPC MPChecker & 30x30 stamp vetting):**
+  * **`SWP0002`** (`ECLN_330`): 5 nights, 14.94-day arc, **`0.0290"` RMS**, `1.79"/hr`, `i = 22.87–23.10`.
+  * **`SWP0003`** (`ECLS_326`): 5 nights, 15.88-day arc, **`0.0229"` RMS**, `2.36"/hr`, `i = 22.63–23.03`, `r = 23.53` (0 TNOs/Centaurs within 300").
+  * **`SWP0004` / `SWP0005`** (`ECLS_333`): 6 detections across 5 nights, 17.93-day arc, **`0.0393"` RMS**, `2.04"/hr`, `i = 22.76–23.07`, `r = 23.24` (0 TNOs/Centaurs within 300").
 * **Offline synthetic completeness:** 3 / 3 (100.0%), median astrometric RMS = 0.0584 arcsec across `W84`, `F51`, and `X05`, with 0 / 3 shifted-sky null false positives (see [Results](docs/results.md)).
 
 ---

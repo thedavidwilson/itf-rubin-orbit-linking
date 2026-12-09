@@ -229,6 +229,27 @@ WIDE_SOUTHERN_ECLIPTIC_STRIP: list[tuple[str, float, float]] = [
     ("ECL_337", 337.0, -9.6),
 ]
 
+# 16 off-ecliptic flanking tiles (beta ~ +/-3.5 deg, radius=1.5 deg -> 113.1 deg^2 new sky)
+# targeting less-mined high-inclination KBOs, resonant TNOs, SDOs, and Centaurs
+OFF_ECLIPTIC_DISCOVERY_STRIP: list[tuple[str, float, float]] = [
+    ("ECLN_316", 316.0, -13.3),
+    ("ECLN_319", 319.5, -12.2),
+    ("ECLN_323", 323.0, -11.1),
+    ("ECLN_326", 326.5, -9.9),
+    ("ECLN_330", 330.0, -8.7),
+    ("ECLN_333", 333.5, -7.4),
+    ("ECLN_337", 337.0, -6.1),
+    ("ECLN_340", 340.5, -4.7),
+    ("ECLS_316", 316.0, -20.3),
+    ("ECLS_319", 319.5, -19.2),
+    ("ECLS_323", 323.0, -18.1),
+    ("ECLS_326", 326.5, -16.9),
+    ("ECLS_330", 330.0, -15.7),
+    ("ECLS_333", 333.5, -14.4),
+    ("ECLS_337", 337.0, -13.1),
+    ("ECLS_340", 340.5, -11.7),
+]
+
 
 def run_sweep_mode(
     fields: list[tuple[str, float, float]] = DEFAULT_SOUTHERN_ECLIPTIC_FIELDS,
@@ -259,23 +280,28 @@ def run_sweep_mode(
             fink_by_field[name] = (df_f, len(df_f))
             print(f"[sweep] {name} ({ra_c}, {dec_c}): loaded {len(df_f)} cached Fink X05 alerts", flush=True)
         else:
-            df_f, raw_n = fetch_fink_rubin_orphans(
-                ra_center_deg=ra_c,
-                dec_center_deg=dec_c,
-                radius_arcsec=radius_deg * 3600.0,
-                timeout=90,
-            )
-            fink_cache.parent.mkdir(parents=True, exist_ok=True)
-            df_f.to_parquet(fink_cache, index=False)
-            fink_by_field[name] = (df_f, raw_n)
-            print(f"[sweep] {name} ({ra_c}, {dec_c}): fetched {raw_n} Fink X05 alerts -> {len(df_f)} orphans", flush=True)
+            try:
+                df_f, raw_n = fetch_fink_rubin_orphans(
+                    ra_center_deg=ra_c,
+                    dec_center_deg=dec_c,
+                    radius_arcsec=radius_deg * 3600.0,
+                    timeout=90,
+                )
+                fink_cache.parent.mkdir(parents=True, exist_ok=True)
+                df_f.to_parquet(fink_cache, index=False)
+                fink_by_field[name] = (df_f, raw_n)
+                print(f"[sweep] {name} ({ra_c}, {dec_c}): fetched {raw_n} Fink X05 alerts -> {len(df_f)} orphans", flush=True)
+            except Exception as exc:
+                print(f"[sweep] WARNING: {name} ({ra_c}, {dec_c}) skipped after retries: {exc}", flush=True)
+                continue
 
     if fetch_only:
         print("[sweep] --fetch-only complete; all field caches written to data/raw/.", flush=True)
         return 0
 
-    # Single streaming pass over itf.txt.gz for all fields simultaneously
-    itf_specs = [(name, ra_c, dec_c, itf_radius_deg) for name, ra_c, dec_c in fields]
+    # Restrict to fields that were successfully fetched/loaded
+    active_fields = [(name, ra_c, dec_c) for name, ra_c, dec_c in fields if name in fink_by_field]
+    itf_specs = [(name, ra_c, dec_c, itf_radius_deg) for name, ra_c, dec_c in active_fields]
     itf_by_field = load_mpc_itf_multi_cone(itf_gz, itf_specs, min_year=min_year)
 
     summary_rows: list[dict[str, object]] = []
@@ -283,7 +309,7 @@ def run_sweep_mode(
     ades_parts: list[pd.DataFrame] = []
     cand_global_idx = 0
 
-    for f_idx, (name, ra_c, dec_c) in enumerate(fields):
+    for f_idx, (name, ra_c, dec_c) in enumerate(active_fields):
         itf_df = itf_by_field[name]
         fink_df, fink_raw_n = fink_by_field[name]
         itf_rep = filter_slow_itf_tracklets(itf_df, max_rate_arcsec_hr=15.0)
@@ -436,9 +462,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--mode",
-        choices=["benchmark", "live", "sweep", "wide-sweep"],
+        choices=["benchmark", "live", "sweep", "wide-sweep", "discovery-hunt"],
         default="benchmark",
-        help="Run offline synthetic benchmark, single-field live pass, 5-field sweep, or 12-tile 85 deg2 intra-Rubin wide sweep.",
+        help="Run benchmark, single-field live, 5-field sweep, 9-tile ecliptic wide-sweep, or 16-tile 113 deg2 off-ecliptic discovery-hunt.",
     )
     parser.add_argument("--ra", type=float, default=345.0, help="Target field RA center (deg) for live mode.")
     parser.add_argument("--dec", type=float, default=-6.0, help="Target field Dec center (deg) for live mode.")
@@ -490,6 +516,21 @@ def main(argv: list[str] | None = None) -> int:
             fetch_only=args.fetch_only,
             use_kdtree_intra_rubin=True,
             summary_prefix="wide_sweep",
+            seed=args.seed,
+        )
+    if args.mode == "discovery-hunt":
+        return run_sweep_mode(
+            fields=OFF_ECLIPTIC_DISCOVERY_STRIP,
+            radius_deg=1.5,
+            itf_radius_deg=2.5,
+            min_year=args.min_year,
+            min_nights=args.min_nights,
+            max_orbit_rms_arcsec=args.max_rms,
+            n_null_trials=args.n_null_trials,
+            use_cached_fink=args.use_cached_fink,
+            fetch_only=args.fetch_only,
+            use_kdtree_intra_rubin=True,
+            summary_prefix="discovery_hunt",
             seed=args.seed,
         )
 

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import gzip
 from pathlib import Path
+import time
 from typing import Iterable
 
 from astropy.time import Time
@@ -496,9 +497,10 @@ def fetch_fink_rubin_orphans(
     ra_center_deg: float,
     dec_center_deg: float,
     radius_arcsec: float = 3600.0,
-    timeout: int = 60,
+    timeout: int = 90,
+    max_retries: int = 3,
 ) -> tuple[pd.DataFrame, int]:
-    """Query Fink LSST conesearch API and return (orphan_df, raw_alert_count)."""
+    """Query Fink LSST conesearch API with retry backoff and return (orphan_df, raw_alert_count)."""
     payload = {
         "ra": f"{ra_center_deg:.6f}",
         "dec": f"{dec_center_deg:.6f}",
@@ -506,14 +508,27 @@ def fetch_fink_rubin_orphans(
         "columns": FINK_DEFAULT_COLUMNS,
         "output-format": "json",
     }
-    resp = requests.post(FINK_LSST_CONESEARCH_URL, json=payload, timeout=timeout)
-    resp.raise_for_status()
-    records = resp.json()
-    raw_count = len(records)
-    if not records:
-        return filter_fink_orphan_alerts(pd.DataFrame()), 0
-    raw_df = pd.DataFrame(records)
-    return filter_fink_orphan_alerts(raw_df), raw_count
+    last_err: Exception | None = None
+    for attempt in range(max_retries):
+        try:
+            resp = requests.post(FINK_LSST_CONESEARCH_URL, json=payload, timeout=timeout)
+            if resp.status_code in {502, 503, 504, 429} and attempt + 1 < max_retries:
+                time.sleep(2.0 * (attempt + 1))
+                continue
+            resp.raise_for_status()
+            records = resp.json()
+            raw_count = len(records)
+            if not records:
+                return filter_fink_orphan_alerts(pd.DataFrame()), 0
+            raw_df = pd.DataFrame(records)
+            return filter_fink_orphan_alerts(raw_df), raw_count
+        except (requests.RequestException, ValueError) as exc:
+            last_err = exc
+            if attempt + 1 < max_retries:
+                time.sleep(2.0 * (attempt + 1))
+                continue
+            raise
+    raise RuntimeError(f"Fink conesearch failed after {max_retries} attempts: {last_err}")
 
 
 def pitt_google_bigquery_orphan_sql(
