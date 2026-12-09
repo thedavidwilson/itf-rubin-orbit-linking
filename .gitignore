@@ -31,6 +31,8 @@ data/*.csv
 !data/fresh_2026_candidates.csv
 !data/mpc_22_tno_nbody_summary.csv
 !data/joint_2025_2026_lov_verification.csv
+!data/joint_22_tno_orbits.csv
+!data/itf_precovery_verified.csv
 .env
 *.json.key
 

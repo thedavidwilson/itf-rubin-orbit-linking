@@ -89,11 +89,13 @@ This brings the full 37-tile (**261.5 deg² / 504,567 Rubin `X05` alerts**) mast
 
 ![22 Verified TNO Recoveries Summary](../figures/22_tno_recoveries_summary.png)
 
-### Joint 2025+2026 N-Body Verification & Full 22-TNO Cutout Gallery
+### Joint 2025+2026 N-Body Verification (All 22 TNOs) & 2015–2024 Archival ITF Precovery
 
-To verify the two largest-offset LOV recoveries unambiguously, we combined the official 2025 MPC `X05` observations (retrieved from the MPC `get-obs` API) with our 2026 Rubin `X05` recoveries and fitted single joint Sun + 8-planet N-body `rebound` (`IAS15`) orbits ([`../data/joint_2025_2026_lov_verification.csv`](../data/joint_2025_2026_lov_verification.csv)):
+We fetched official 2025 MPC `X05` observations for all **22 / 22** recovered TNOs via the MPC `get-obs` API and fitted joint 2025 + 2026 full Sun + 8-planet N-body `rebound` (`IAS15`) orbits ([`../data/joint_22_tno_orbits.csv`](../data/joint_22_tno_orbits.csv)). Every single object converged cleanly across its two-opposition arc (**358.1 to 526.7 days**, 18–74 observations) with **`0.0994"` to `0.2023"` RMS**, mathematically confirming all 22 recoveries—including the two largest-offset LOV recoveries:
 * **`2025 OO737`** (`2.12'` offset): 13 (2025) + 5 (2026) = **18 observations over 358.1 days**, `r_bary = 46.13 AU`, **joint N-body RMS = `0.1601"`**.
 * **`2025 OU344`** (`1.57'` offset): 15 (2025) + 4 (2026) = **19 observations over 482.7 days**, `r_bary = 41.45 AU`, **joint N-body RMS = `0.1703"`**.
+
+Propagating all 22 joint N-body orbits backward across **2015–2024** and streaming **1,478,384** in-band archival detections in `itf.txt.gz` (`src/itf_precovery.py`, 180" search cone) yielded **0** verified multi-year archival precoveries (`RMS <= 0.50"`; 85 raw hits rejected by N-body fitting) and **0** false precoveries in the `+1.0°` RA-shifted null control (123 raw hits rejected)—consistent with these 22 TNOs (`V = 22.1–23.6`) sitting fainter than the typical pre-2025 Pan-STARRS/ZTF/Catalina ITF detection depth.
 
 Visual inspection of first- and last-epoch 30x30 Rubin Science and Difference cutouts confirms clean, unblended astronomical PSFs for all 22 objects:
 
