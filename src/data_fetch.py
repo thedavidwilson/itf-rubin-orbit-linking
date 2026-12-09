@@ -436,3 +436,23 @@ WHERE ssObject IS NULL
   AND diaSource.dec BETWEEN {dec_min:.4f} AND {dec_max:.4f}
   AND diaSource.psfFlux > 0
 """.strip()
+
+
+def check_known_objects_skybot(
+    ra_deg: float,
+    dec_deg: float,
+    mjd_utc: float,
+    radius_arcsec: float = 60.0,
+) -> pd.DataFrame:
+    """Cross-match a candidate position/epoch against known Solar System objects via astroquery SkyBot."""
+    from astropy.coordinates import SkyCoord
+    from astroquery.imcce import Skybot
+
+    field = SkyCoord(ra=ra_deg * u.deg, dec=dec_deg * u.deg, frame="icrs")
+    epoch = Time(float(mjd_utc), format="mjd", scale="utc")
+    try:
+        table = Skybot.cone_search(field, radius_arcsec * u.arcsec, epoch)
+        return table.to_pandas()
+    except RuntimeError:
+        # SkyBot raises RuntimeError when no known Solar System body is found in the cone
+        return pd.DataFrame()

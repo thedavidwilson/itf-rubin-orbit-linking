@@ -14,7 +14,7 @@ from src.astrometry import (
     equatorial_to_ecliptic,
     observer_barycentric_pos_au,
     predict_astrometry_with_light_time,
-    propagate_kepler_rk4,
+    propagate_orbit_rebound,
     radec_to_unit_vector,
     ray_sphere_heliocentric_position,
     unit_vector_to_radec,
@@ -66,26 +66,26 @@ def test_unknown_station_raises_key_error() -> None:
 def test_ra_wraparound_residuals_and_separation() -> None:
     """Points straddling RA=0/360 deg must give exact small residuals, not ~360 deg."""
     dra, ddec = astrometric_residuals_arcsec(0.001, 60.0, 359.999, 60.0)
-    # 0.002 deg * cos(60 deg) * 3600 = 3.6 arcsec
-    assert np.isclose(dra, 3.6, atol=1e-6)
-    assert np.isclose(ddec, 0.0, atol=1e-9)
+    # 0.002 deg * cos(60 deg) * 3600 = 3.6 arcsec; exact spherical offset has ~5.4e-5 arcsec dec curvature
+    assert np.isclose(dra, 3.6, atol=1e-4)
+    assert np.isclose(ddec, 0.0, atol=1e-4)
 
     sep = angular_separation_arcsec(0.001, 60.0, 359.999, 60.0)
     assert np.isclose(sep, 3.6, atol=1e-4)
 
 
-def test_kepler_rk4_conserves_energy_and_angular_momentum() -> None:
+def test_rebound_ias15_conserves_energy_and_angular_momentum() -> None:
     r0 = np.array([40.0, 0.0, 2.0])
     v0 = np.array([0.0, np.sqrt(GM_SSB_AU3_DAY2 / 40.0) * 0.92, 0.0002])
     e0 = 0.5 * np.dot(v0, v0) - GM_SSB_AU3_DAY2 / np.linalg.norm(r0)
     h0 = np.cross(r0, v0)
 
-    r_out, v_out = propagate_kepler_rk4(r0, v0, np.array([365.25]), gm=GM_SSB_AU3_DAY2)
+    r_out, v_out = propagate_orbit_rebound(r0, v0, np.array([365.25]), gm=GM_SSB_AU3_DAY2)
     e1 = 0.5 * np.dot(v_out[0], v_out[0]) - GM_SSB_AU3_DAY2 / np.linalg.norm(r_out[0])
     h1 = np.cross(r_out[0], v_out[0])
 
-    assert np.isclose(e1, e0, rtol=1e-10)
-    assert np.allclose(h1, h0, rtol=1e-10)
+    assert np.isclose(e1, e0, rtol=1e-13)
+    assert np.allclose(h1, h0, rtol=1e-13)
 
 
 def test_light_time_correction_shifts_moving_kbo() -> None:

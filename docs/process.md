@@ -12,10 +12,11 @@
 
 ## 2. Linking, Orbit Fitting, and Validation Pipeline
 
-1. **Topocentric Ephemeris & Time Conversion (`src/astrometry.py`):** Convert UTC MJD timestamps to TDB and compute ICRS barycentric topocentric observer positions for each MPC observatory code.
-2. **Heliocentric Orbit-Plane Linking (`src/linking.py`):** Project detections onto a grid of assumed barycentric distances $r_0 \in [15, 60]\,\text{AU}$ and radial velocities $\dot{r}_0$, cluster linear tracks in the gnomonic tangent plane, and refine each candidate via Levenberg-Marquardt two-body least squares with iterative light-travel time.
-3. **Calibration Controls (`src/null_controls.py`):** Run blind injection-recovery of synthetic Centaur, KBO, and scattered-disk orbits alongside shifted-sky null trials to measure completeness and empirical false-positive rates before inspecting live candidates.
-4. **ADES Export (`src/ades.py`):** Validate coordinate bounds, 3-character station codes, and positive astrometric uncertainties, then export surviving candidates in MPC ADES PSV v2022 format.
+1. **Maintained Astronomy Libraries (`pyproject.toml`):** Physics, coordinate transforms, orbital integration, and known-object queries delegate to pinned community packages (`astropy`, `astroquery`, `rebound`, `jplephem`, `jax`, with `fink-client` and `google-cloud-bigquery` as optional extras).
+2. **Topocentric Ephemeris & Orbital Integration (`src/astrometry.py`):** Uses `astropy.time`, `astropy.coordinates` (`SkyCoord`, `BarycentricMeanEcliptic`, `angular_separation`, `GCRS`), and `rebound` (`IAS15` 15th-order Gauss-Radau integrator) with iterative light-travel time.
+3. **Heliocentric Orbit-Plane Linking (`src/linking.py`):** Projects detections onto a grid of assumed barycentric distances $r_0 \in [15, 60]\,\text{AU}$ and radial velocities $\dot{r}_0$, clusters linear tracks in the gnomonic tangent plane, and refines candidates via Levenberg-Marquardt least squares backed by `rebound`.
+4. **Calibration Controls & Known-Object Checks (`src/null_controls.py`, `src/data_fetch.py`):** Runs blind injection-recovery alongside shifted-sky null controls, and cross-checks candidate positions via `astroquery.imcce.Skybot`.
+5. **ADES Export (`src/ades.py`):** Validates coordinate bounds, 3-character station codes, and positive astrometric uncertainties, then exports surviving candidates in per-station MPC ADES PSV v2022 format.
 
 ## 3. Automated AI Model Routing (`src/model_router.py`)
 

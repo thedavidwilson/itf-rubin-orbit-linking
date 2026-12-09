@@ -18,9 +18,9 @@
       "flagged_words": [],
       "flagged_phrases": [],
       "em_dashes": 5,
-      "sentence_count": 12,
-      "mean_sentence_words": 37.8,
-      "stdev_sentence_words": 33.4,
+      "sentence_count": 13,
+      "mean_sentence_words": 36.3,
+      "stdev_sentence_words": 32.3,
       "duplicate_sentences": [],
       "file_path": "docs\\process.md"
     },
@@ -29,7 +29,7 @@
       "flagged_phrases": [],
       "em_dashes": 9,
       "sentence_count": 16,
-      "mean_sentence_words": 31.9,
+      "mean_sentence_words": 32.2,
       "stdev_sentence_words": 23.9,
       "duplicate_sentences": [],
       "file_path": "docs\\results.md"

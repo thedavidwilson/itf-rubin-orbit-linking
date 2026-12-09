@@ -208,7 +208,7 @@ def fit_barycentric_orbit(
         r_vec = x[:3]
         v_vec = x[3:]
         ra_p, dec_p, _ = predict_astrometry_with_light_time(
-            r_vec, v_vec, epoch_tdb, mjd, obs, gm=gm, n_iter=2, max_step_days=15.0
+            r_vec, v_vec, epoch_tdb, mjd, obs, gm=gm, n_iter=2
         )
         dra, ddec = astrometric_residuals_arcsec(ra, dec, ra_p, dec_p)
         return np.concatenate([dra, ddec])
@@ -218,7 +218,7 @@ def fit_barycentric_orbit(
     v_fit = res.x[3:]
 
     ra_p, dec_p, _ = predict_astrometry_with_light_time(
-        r_fit, v_fit, epoch_tdb, mjd, obs, gm=gm, n_iter=4, max_step_days=5.0
+        r_fit, v_fit, epoch_tdb, mjd, obs, gm=gm, n_iter=4
     )
     sep = angular_separation_arcsec(ra, dec, ra_p, dec_p)
     rms = float(np.sqrt(np.mean(sep ** 2)))
