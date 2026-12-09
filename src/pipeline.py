@@ -258,6 +258,8 @@ def run_sweep_mode(
     min_year: int = 2024,
     min_nights: int = 5,
     max_orbit_rms_arcsec: float = 0.50,
+    cluster_tol_arcsec: float = 15.0,
+    max_mag_std: float | None = None,
     n_null_trials: int = 3,
     use_cached_fink: bool = False,
     fetch_only: bool = False,
@@ -332,11 +334,12 @@ def run_sweep_mode(
             cands = link_heliocentric_kdtree(
                 link_input,
                 r_grid_au=(18.0, 30.0, 42.0, 58.0),
-                cluster_tol_arcsec=15.0,
+                cluster_tol_arcsec=cluster_tol_arcsec,
                 max_orbit_rms_arcsec=max_orbit_rms_arcsec,
                 min_nights=min_nights,
                 min_arc_days=14.0,
                 min_sky_motion_arcsec=3.0,
+                max_mag_std=max_mag_std,
             )
 
             null_fp = 0
@@ -345,11 +348,12 @@ def run_sweep_mode(
                 null_cands = link_heliocentric_kdtree(
                     null_df,
                     r_grid_au=(18.0, 30.0, 42.0, 58.0),
-                    cluster_tol_arcsec=15.0,
+                    cluster_tol_arcsec=cluster_tol_arcsec,
                     max_orbit_rms_arcsec=max_orbit_rms_arcsec,
                     min_nights=min_nights,
                     min_arc_days=14.0,
                     min_sky_motion_arcsec=3.0,
+                    max_mag_std=max_mag_std,
                 )
                 null_fp += len(null_cands)
         else:
@@ -462,9 +466,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--mode",
-        choices=["benchmark", "live", "sweep", "wide-sweep", "discovery-hunt"],
+        choices=["benchmark", "live", "sweep", "wide-sweep", "discovery-hunt", "deep-hunt"],
         default="benchmark",
-        help="Run benchmark, single-field live, 5-field sweep, 9-tile ecliptic wide-sweep, or 16-tile 113 deg2 off-ecliptic discovery-hunt.",
+        help="Run benchmark, single-field live, 5-field sweep, 9-tile wide-sweep, 16-tile discovery-hunt, or 25-tile 4-night deep-hunt.",
     )
     parser.add_argument("--ra", type=float, default=345.0, help="Target field RA center (deg) for live mode.")
     parser.add_argument("--dec", type=float, default=-6.0, help="Target field Dec center (deg) for live mode.")
@@ -531,6 +535,23 @@ def main(argv: list[str] | None = None) -> int:
             fetch_only=args.fetch_only,
             use_kdtree_intra_rubin=True,
             summary_prefix="discovery_hunt",
+            seed=args.seed,
+        )
+    if args.mode == "deep-hunt":
+        return run_sweep_mode(
+            fields=WIDE_SOUTHERN_ECLIPTIC_STRIP + OFF_ECLIPTIC_DISCOVERY_STRIP,
+            radius_deg=1.5,
+            itf_radius_deg=2.5,
+            min_year=args.min_year,
+            min_nights=4,
+            max_orbit_rms_arcsec=0.15,
+            cluster_tol_arcsec=8.0,
+            max_mag_std=0.35,
+            n_null_trials=1,
+            use_cached_fink=True,
+            fetch_only=False,
+            use_kdtree_intra_rubin=True,
+            summary_prefix="deep_hunt",
             seed=args.seed,
         )
 

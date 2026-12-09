@@ -280,6 +280,11 @@ def link_heliocentric_tracklets(
     mjd = df["mjd_utc"].to_numpy(dtype=np.float64)
     ra = df["ra_deg"].to_numpy(dtype=np.float64)
     dec = df["dec_deg"].to_numpy(dtype=np.float64)
+    mags = (
+        pd.to_numeric(df["mag"], errors="coerce").to_numpy(dtype=np.float64)
+        if "mag" in df.columns
+        else np.full(len(df), np.nan, dtype=np.float64)
+    )
     det_ids = df["det_id"].astype(str).to_numpy()
     nights = np.floor(mjd).astype(np.int64)
 
@@ -448,6 +453,7 @@ def link_heliocentric_kdtree(
     min_nights: int = 5,
     min_arc_days: float = 14.0,
     min_sky_motion_arcsec: float = 3.0,
+    max_mag_std: float | None = None,
     max_candidates_per_grid: int = 80,
 ) -> list[CandidateLinkage]:
     """Fast O(N log N) KD-tree heliocentric orbit-plane linker supporting intra-Rubin seeding.
@@ -470,6 +476,11 @@ def link_heliocentric_kdtree(
     mjd = df["mjd_utc"].to_numpy(dtype=np.float64)
     ra = df["ra_deg"].to_numpy(dtype=np.float64)
     dec = df["dec_deg"].to_numpy(dtype=np.float64)
+    mags = (
+        pd.to_numeric(df["mag"], errors="coerce").to_numpy(dtype=np.float64)
+        if "mag" in df.columns
+        else np.full(len(df), np.nan, dtype=np.float64)
+    )
     det_ids = df["det_id"].astype(str).to_numpy()
     nights = np.floor(mjd).astype(np.int64)
     unique_nights = np.unique(nights)
@@ -620,6 +631,14 @@ def link_heliocentric_kdtree(
                     if total_disp < min_sky_motion_arcsec:
                         continue
 
+                    # Optional photometric consistency filter (rejects negative-flux dipoles & mismatched mags)
+                    if max_mag_std is not None:
+                        m_sel = mags[sel_global]
+                        if np.any(~np.isfinite(m_sel)):
+                            continue
+                        if len(m_sel) >= 2 and float(np.std(m_sel)) > max_mag_std:
+                            continue
+
                     fitted_this_grid += 1
                     try:
                         r_fit, v_fit, epoch_tdb, rms, max_res = fit_barycentric_orbit(
@@ -629,6 +648,12 @@ def link_heliocentric_kdtree(
                         continue
 
                     if rms > max_orbit_rms_arcsec:
+                        continue
+
+                    # Reject unphysical hyperbolic/unbound random alignments (v > 1.05 * v_esc)
+                    r_norm = float(np.linalg.norm(r_fit))
+                    v_norm = float(np.linalg.norm(v_fit))
+                    if r_norm <= 1.0 or v_norm > 1.05 * np.sqrt(2.0 * GM_SSB_AU3_DAY2 / r_norm):
                         continue
 
                     member_ids = tuple(det_ids[sel_global].tolist())

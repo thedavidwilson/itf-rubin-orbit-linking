@@ -286,16 +286,117 @@ def run_plot_and_orbit_step() -> int:
     return 0
 
 
+def run_vet_deep_step() -> int:
+    """Query official MPC MPChecker on all 12 new 4-night deep-hunt candidates."""
+    new_ids = [
+        "SWP0001", "SWP0010", "SWP0011", "SWP0012",
+        "SWP0014", "SWP0020", "SWP0025", "SWP0027",
+        "SWP0036", "SWP0037", "SWP0039", "SWP0041",
+    ]
+    df = pd.read_csv(DATA_DIR / "deep_hunt_candidates.csv")
+    sel = df[df["linkage_id"].isin(new_ids)].sort_values("linkage_id")
+    blocks: list[str] = []
+    for _, r in sel.iterrows():
+        res = query_mpc_mpchecker(
+            float(r["ra_first_deg"]),
+            float(r["dec_first_deg"]),
+            float(r["mjd_first_utc"]),
+            radius_arcmin=5.0,
+        )
+        hdr = (
+            f"=== {r['linkage_id']} ({r['field']}, RMS={r['rms_arcsec']}\", "
+            f"rate={r['mean_rate_arcsec_hr']}\"/hr, RA={r['ra_first_deg']}, Dec={r['dec_first_deg']}) ==="
+        )
+        top_lines = "\n".join(res.splitlines()[:7])
+        print(f"{hdr}\n{top_lines}\n", flush=True)
+        blocks.append(f"{hdr}\n{res}\n")
+
+    out_path = DATA_DIR / "deep_hunt_mpchecker.txt"
+    out_path.write_text("\n".join(blocks), encoding="utf-8")
+    print(f"[vet] Saved full MPChecker results for {len(sel)} candidates to {out_path}", flush=True)
+    return 0
+
+
+def run_vet_swp0041() -> int:
+    """Inspect SWP0041 orbit, photometry, and 30x30 Rubin Science/Difference cutouts."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    cands = pd.read_csv(DATA_DIR / "deep_hunt_candidates.csv")
+    dids = cands[cands["linkage_id"] == "SWP0041"]["detection_ids"].iloc[0].split(";")
+    tile = pd.read_parquet(DATA_DIR / "raw" / "fink_ra340.5_dec-11.7_r1.5.parquet")
+    sub = tile[tile["det_id"].isin(dids)].sort_values("mjd_utc").reset_index(drop=True)
+    print(sub[["det_id", "mjd_utc", "ra_deg", "dec_deg", "mag", "rms_mag", "band"]].to_string(index=False), flush=True)
+
+    obs = observer_barycentric_pos_au(sub["mjd_utc"].to_numpy(), station_code="X05", frame="barycentric")
+    r_fit, v_fit, ep, rms, mres = fit_barycentric_orbit(
+        sub["mjd_utc"].to_numpy(), sub["ra_deg"].to_numpy(), sub["dec_deg"].to_numpy(), obs, r_init_au=42.0
+    )
+    r_au = float(np.linalg.norm(r_fit))
+    v_au_d = float(np.linalg.norm(v_fit))
+    v_esc = float(np.sqrt(2.0 * GM_SSB_AU3_DAY2 / r_au))
+    mjd0 = float(sub["mjd_utc"].iloc[0])
+    mp = np.array([mjd0, mjd0 + 1.0 / 24.0])
+    op = observer_barycentric_pos_au(mp, "X05", "barycentric")
+    rp, dp, _ = predict_astrometry_with_light_time(r_fit, v_fit, ep, mp, op)
+    dr, dd = astrometric_residuals_arcsec(rp[1], dp[1], rp[0], dp[0])
+    mot = float(np.hypot(dr, dd))
+    pa = float(np.rad2deg(np.arctan2(dr, dd)) % 360.0)
+    print(
+        f"[SWP0041] r_bary={r_au:.2f} AU, v={v_au_d:.5f} AU/d (v_esc={v_esc:.5f} AU/d, bound={v_au_d < v_esc}), "
+        f"RMS={rms:.4f}\", max_res={mres:.4f}\", mot={mot:.3f}\"/hr, PA={pa:.1f} deg",
+        flush=True,
+    )
+
+    fig, axes = plt.subplots(2, len(sub), figsize=(11, 5.5), constrained_layout=True)
+    fig.suptitle(
+        "SWP0041 (ECLS_340, Unmatched in MPC MPChecker): Science (top) & Difference (bottom)",
+        fontweight="bold",
+    )
+    for i, row in sub.iterrows():
+        sid = str(row["det_id"]).replace("X05_", "")
+        for r_i, kind in enumerate(("Science", "Difference")):
+            img, vmin, vmax = _display_stretch(fetch_fink_cutout(sid, kind=kind))
+            ax = axes[r_i, i]
+            ax.imshow(img, origin="lower", cmap="gray_r", vmin=vmin, vmax=vmax)
+            cy, cx = img.shape[0] / 2.0, img.shape[1] / 2.0
+            clr = "tab:red" if r_i == 0 else "tab:cyan"
+            ax.plot([cx - 4, cx - 1.5], [cy, cy], color=clr, lw=1.0)
+            ax.plot([cx + 1.5, cx + 4], [cy, cy], color=clr, lw=1.0)
+            ax.plot([cx, cx], [cy - 4, cy - 1.5], color=clr, lw=1.0)
+            ax.plot([cx, cx], [cy + 1.5, cy + 4], color=clr, lw=1.0)
+            ax.set_xticks([])
+            ax.set_yticks([])
+            if r_i == 0:
+                t_iso = Time(float(row["mjd_utc"]), format="mjd", scale="utc").isot[:10]
+                ax.set_title(f"{t_iso} ({row['band']}={row['mag']:.2f})", fontsize=9)
+            if i == 0:
+                ax.set_ylabel(kind, fontsize=10, fontweight="bold")
+    FIG_DIR.mkdir(parents=True, exist_ok=True)
+    out_fig = FIG_DIR / "SWP0041_vetting.png"
+    fig.savefig(out_fig, dpi=180)
+    plt.close(fig)
+    print(f"[SWP0041] Saved cutout vetting sheet to {out_fig}", flush=True)
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Vet unclaimed KBO candidates via MPC MPChecker and Fink cutouts.")
     parser.add_argument("--fetch", action="store_true", help="Fetch MPChecker tables and Fink cutouts.")
     parser.add_argument("--plot", action="store_true", help="Generate cutout vetting sheet and orbit summary.")
+    parser.add_argument("--vet-deep", action="store_true", help="Run MPC MPChecker on all 12 new 4-night deep-hunt candidates.")
+    parser.add_argument("--vet-swp0041", action="store_true", help="Inspect SWP0041 orbit and 30x30 cutouts.")
     args = parser.parse_args()
     rc = 0
     if args.fetch:
         rc = run_fetch_step()
     if args.plot and rc == 0:
         rc = run_plot_and_orbit_step()
+    if args.vet_deep and rc == 0:
+        rc = run_vet_deep_step()
+    if args.vet_swp0041 and rc == 0:
+        rc = run_vet_swp0041()
     return rc
 
 

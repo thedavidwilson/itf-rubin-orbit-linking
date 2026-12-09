@@ -16,16 +16,9 @@ Meanwhile, the Rubin Observatory public alert stream (distributed via Fink and P
 
 > *Metrics below are synchronized with [`data/validation_summary.csv`](data/validation_summary.csv) (offline synthetic calibration), [`data/wide_sweep_summary.csv`](data/wide_sweep_summary.csv) & [`data/wide_sweep_skybot_matches.csv`](data/wide_sweep_skybot_matches.csv) (9-tile ecliptic core, 63.6 deg²), and [`data/discovery_hunt_summary.csv`](data/discovery_hunt_summary.csv) & [`data/discovery_hunt_skybot_matches.csv`](data/discovery_hunt_skybot_matches.csv) (16-tile off-ecliptic hunt, 113.1 deg²).*
 
-* **Total Southern ecliptic survey completed (`176.7 deg²`, 25 tiles at `r = 1.5°` Rubin / `2.5°` ITF, `>= 2024`):** Screened **298,449** live Fink Rubin `X05` orphan alerts (`r:ssObjectId == 0`) and **47,760** MPC ITF detections (279 slow outer-Solar-System seeds) using our KD-tree intra-Rubin + ITF linker (`min_nights = 5`, `RMS <= 0.50 arcsec`).
-* **Empirical shifted-sky null controls (`176.7 deg²`):** **0 false positives across 50 trials** (`empirical FPR = 0.0 / trial`).
-* **100% Pure Blind Real-Sky TNO Recoveries (7 / 7 objects verified via IMCCE SkyBot, MPC MPChecker, and 30x30 Rubin cutouts; 0 unclaimed new objects):**
-  * **`2025 LU2`** (`ECL_323`): Classical KBO (41.76 AU), 7 dets / 5 nights, **139.7-day arc** (including November prograde turnaround), `0.1026"` RMS.
-  * **`2025 LP3`** (`ECL_326`): Classical KBO (41.58 AU), 5 dets / 5 nights, `0.0345"` RMS.
-  * **`2025 MA351`** (`ECLN_326`): 3:2 Resonant KBO (32.30 AU), 5 dets / 5 nights, `0.0434"` RMS.
-  * **`2025 OO737`** (`ECLN_330`): 2:1 Resonant Twotino (`46.54 AU` fitted vs `45.94 AU` MPC; `1.423"/hr`, `PA = 256.3°`), 5 dets / 5 nights, **`0.0290"` RMS**, blindly recovered **`2.1 arcmin` (`127"`) off ephemeris** along its line of variation (5/5 clean Science+Difference PSFs).
-  * **`2025 MY350`** (`ECLS_326`): TNO (`36.76 AU`), 5 dets / 5 nights, **`0.0229"` RMS**, `1.961"/hr`, `PA = 243.0°` (5/5 clean PSFs).
-  * **`2025 NL190`** (`ECLS_333`): TNO (`39.62 AU`), 6 dets / 5 nights, `0.0746"` RMS, `1.583"/hr`, `PA = 236.9°` (6/6 clean PSFs).
-  * **`2025 NY190`** (`ECLS_340`): Detached KBO (`55.76 AU`), 6 dets / 6 nights, **`0.0279"` RMS**, `13.5"` off ephemeris.
+* **Total Southern ecliptic survey completed (`176.7 deg²`, 25 tiles at `r = 1.5°` Rubin / `2.5°` ITF, `>= 2024`):** Screened **298,449** live Fink Rubin `X05` orphan alerts (`r:ssObjectId == 0`) and **47,760** MPC ITF detections (279 slow outer-Solar-System seeds) using our KD-tree intra-Rubin + ITF linker.
+* **5-night high-purity sweep (`RMS <= 0.50"`):** **7 / 7** verified 2025 TNO recoveries with **0 / 50** shifted-sky null false positives (`empirical FPR = 0.0 / trial`).
+* **4-night deep hunt (`RMS <= 0.15"`, `mag_std <= 0.35`, `1 / 25` null FPs):** Recovered **18 distinct 2025 TNOs** (`V = 22.1–23.6`, `RMS = 2.0–104.8 mas`, every one flagged `TNO : Very desirable` by MPC MPChecker, including **`2025 LU2`** over a 139.7-day turnaround arc and **`2025 OO737`** `2.1'` off ephemeris). The lone unmatched 4-night candidate (`SWP0041`) was rejected as an unbound (`v = 23 × v_esc`) negative-flux dipole alignment, motivating an explicit bound-orbit (`v <= 1.05 v_esc`) and finite-magnitude guardrail now enforced in `src/linking.py`. Complete catalog in [`data/deep_hunt_verified_tnos.csv`](data/deep_hunt_verified_tnos.csv) and [Results](docs/results.md).
 * **Offline synthetic completeness:** 3 / 3 (100.0%), median astrometric RMS = 0.0584 arcsec across `W84`, `F51`, and `X05`, with 0 / 3 shifted-sky null false positives (see [Results](docs/results.md)).
 
 ---

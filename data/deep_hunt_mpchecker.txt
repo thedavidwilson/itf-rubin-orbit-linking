@@ -1,0 +1,115 @@
+=== SWP0001 (ECL_309, RMS=0.002", rate=2.824"/hr, RA=308.802612, Dec=-18.103141) ===
+Object designation         R.A.      Decl.     V       Offsets     Motion/hr   Orbit  Further observations?
+                           h  m  s     &#176;  '  "        R.A.   Decl.  Mot.   PA          Comment (Elong/Decl/V at date 1)
+
+         2025 OF345      20 35 12.1 -18 06 13  22.1   0.1W   0.0S    2.6 251.0    82d  TNO : Very desirable between 2026 Dec.  9-2027 Feb. 7.  At the first date, object will be within 60 deg of the sun.
+(814097) 2008 CY226      20 35 08.9 -18 05 55  22.3   0.9W   0.3N   25.8 263.4     9o  None needed at this time.
+(229497) 2005 VW4        20 35 09.1 -18 04 43  21.8   0.8W   1.5N   24.5 257.8    15o  None needed at this time.
+         2017 XZ65       20 35 23.0 -18 04 12  22.9   2.5E   2.0N   20.7 265.2     4o  Desirable between 2026 Dec.  9-2027 Jan. 8.  At the first date, object will be within 60 deg of the sun.
+(341844) 2008 EF29       20 35 01.9 -18 08 49  21.8   2.5W   2.6S   17.1 252.8    17o  None needed at this time.
+         2013 VR38       20 35 10.3 -18 09 49  21.1   0.5W   3.6S   16.9 209.5     5o  Very desirable between 2026 Dec.  9-2027 Jan. 8.  ( 75.3,-16.0,23.0)
+         2022 SJ344      20 35 20.8 -18 02 21  22.7   2.0E   3.8N   19.7 255.5     6d  Leave for survey recovery.
+         2025 HB109      20 35 03.1 -18 01 50  24.1   2.3W   4.4N   21.6 249.3     6d  Leave for survey recovery.
+
+=== SWP0010 (ECL_326, RMS=0.0401", rate=2.28"/hr, RA=325.850454, Dec=-13.693661) ===
+Object designation         R.A.      Decl.     V       Offsets     Motion/hr   Orbit  Further observations?
+                           h  m  s     &#176;  '  "        R.A.   Decl.  Mot.   PA          Comment (Elong/Decl/V at date 1)
+
+         2025 LM2        21 43 24.2 -13 41 37  23.4   0.0E   0.0N    2.0 243.9   109d  TNO : Very desirable between 2026 Dec.  9-2027 Feb. 7.  ( 64.4,-14.6,23.5)
+(562736) 2016 AV191      21 43 21.9 -13 39 14  21.6   0.5W   2.4N    4.4 267.5    17o  None needed at this time.
+         2022 QC288      21 43 15.7 -13 39 54  22.9   2.0W   1.7N   14.4 104.2     2o  Desirable between 2026 Dec.  9-2027 Jan. 8.  ( 81.4,-13.0,24.0)
+         2018 VR56       21 43 30.9 -13 37 21  22.9   1.7E   4.3N    3.1 344.4     6o  Very desirable between 2026 Dec.  9-2027 Jan. 8.  ( 72.1,-10.0,23.6)
+
+=== SWP0011 (ECL_330, RMS=0.015", rate=2.25"/hr, RA=329.513642, Dec=-10.832169) ===
+Object designation         R.A.      Decl.     V       Offsets     Motion/hr   Orbit  Further observations?
+                           h  m  s     &#176;  '  "        R.A.   Decl.  Mot.   PA          Comment (Elong/Decl/V at date 1)
+
+         2025 MS350      21 58 03.9 -10 49 52  23.4   0.2E   0.1N    1.7 252.0    67d  TNO : Very desirable between 2026 Dec.  9-2027 Feb. 7.  ( 68.7,-11.5,23.5)
+(317132) 2001 UV67       21 57 52.6 -10 46 27  21.0   2.6W   3.5N    1.9 116.0    18o  None needed at this time.
+
+=== SWP0012 (ECL_330, RMS=0.0172", rate=2.969"/hr, RA=329.738742, Dec=-12.86593) ===
+Object designation         R.A.      Decl.     V       Offsets     Motion/hr   Orbit  Further observations?
+                           h  m  s     &#176;  '  "        R.A.   Decl.  Mot.   PA          Comment (Elong/Decl/V at date 1)
+
+         2025 MQ350      21 58 56.3 -12 52 03  23.1   0.2W   0.1S    2.2 242.0    74d  TNO : Very desirable between 2026 Dec.  9-2027 Feb. 7.  ( 67.8,-13.9,23.2)
+(249786) 2000 WD169      21 59 06.5 -12 51 45  21.1   2.3E   0.2N    7.8 214.9    17o  None needed at this time.
+ (94329) 2001 FG156      21 59 08.3 -12 54 36  20.8   2.7E   2.6S    6.2 250.6    21o  None needed at this time.
+ (64744) 2001 XM148      21 58 52.5 -12 55 58  19.2   1.2W   4.0S   13.4  94.3    20o  None needed at this time.
+ (28412) 1999 UY13       21 58 47.0 -12 55 57  18.9   2.5W   4.0S    5.5 217.5    23o  None needed at this time.
+
+=== SWP0014 (ECL_337, RMS=0.0275", rate=1.546"/hr, RA=337.179066, Dec=-10.362601) ===
+Object designation         R.A.      Decl.     V       Offsets     Motion/hr   Orbit  Further observations?
+                           h  m  s     &#176;  '  "        R.A.   Decl.  Mot.   PA          Comment (Elong/Decl/V at date 1)
+
+         2025 NM192      22 28 42.6 -10 21 47  23.2   0.1W   0.0S    1.2 247.5    85d  TNO : Very desirable between 2026 Dec.  9-2027 Feb. 7.  ( 75.9,-11.0,23.2)
+         2010 VD53       22 28 37.3 -10 22 39  21.9   1.4W   0.9S   11.7  80.0     8o  Very desirable between 2026 Dec.  9-2027 Jan. 8.  ( 79.0,-11.1,22.5)
+ (39434) 1202 T-3        22 28 36.3 -10 23 04  19.2   1.6W   1.3S   15.8  44.2    22o  None needed at this time.
+(358395) 2007 AP25       22 28 49.7 -10 25 59  22.2   1.6E   4.2S    4.6 183.8    15o  None needed at this time.
+(871633) 2017 SS242      22 28 43.0 -10 26 34  22.4   0.0E   4.8S    9.9  57.9     8o  None needed at this time.
+(140411) 2001 TT82       22 28 24.1 -10 20 01  21.1   4.6W   1.7N    2.3  22.6    18o  None needed at this time.
+
+=== SWP0020 (ECLS_319, RMS=0.0028", rate=2.622"/hr, RA=320.349289, Dec=-18.173929) ===
+Object designation         R.A.      Decl.     V       Offsets     Motion/hr   Orbit  Further observations?
+                           h  m  s     &#176;  '  "        R.A.   Decl.  Mot.   PA          Comment (Elong/Decl/V at date 1)
+
+         2025 LF3        21 21 23.9 -18 10 26  23.0   0.0E   0.0N    2.2 252.8    70d  TNO : Very desirable between 2026 Dec.  9-2027 Feb. 7.  At the first date, object will be within 60 deg of the sun.
+(368578) 2004 PH56       21 21 27.8 -18 10 28  20.7   0.9E   0.0S   14.6 276.6    13o  None needed at this time.
+(806756) 2016 UV248      21 21 19.0 -18 12 16  21.1   1.2W   1.8S    9.7 204.0     7o  None needed at this time.
+(654389) 2015 BD127      21 21 10.2 -18 10 04  21.5   3.2W   0.4N   13.4 214.5    11o  None needed at this time.
+(818021) 2013 BW48       21 21 19.7 -18 13 36  22.8   1.0W   3.2S   14.4 244.2     7o  None needed at this time.
+(413955) 2007 BZ45       21 21 32.5 -18 07 26  21.2   2.1E   3.0N   18.6 270.4    14o  None needed at this time.
+
+=== SWP0025 (ECLS_330, RMS=0.005", rate=2.488"/hr, RA=330.816204, Dec=-15.683094) ===
+Object designation         R.A.      Decl.     V       Offsets     Motion/hr   Orbit  Further observations?
+                           h  m  s     &#176;  '  "        R.A.   Decl.  Mot.   PA          Comment (Elong/Decl/V at date 1)
+
+         2025 OV342      22 03 13.9 -15 41 10  22.6   0.5W   0.2S    1.8 246.7    58d  TNO : Very desirable between 2026 Dec.  9-2027 Feb. 7.  ( 68.2,-16.2,22.7)
+         2023 VR28       22 03 10.3 -15 41 41  23.0   1.4W   0.7S    6.8 115.9     4o  Desirable between 2026 Dec.  9-2027 Jan. 8.  ( 75.1,-13.2,23.5)
+(186561) 2002 YA7        22 03 09.1 -15 40 02  21.1   1.6W   0.9N    5.2 191.4    18o  None needed at this time.
+(328620) 2009 SD145      22 03 18.8 -15 44 48  21.2   0.7E   3.8S    3.8 120.6    15o  None needed at this time.
+(643382) 2006 BR215      22 03 34.4 -15 42 53  23.0   4.5E   1.9S    5.8 251.6    11o  None needed at this time.
+
+=== SWP0027 (ECLS_330, RMS=0.0111", rate=1.984"/hr, RA=330.590341, Dec=-14.315869) ===
+Object designation         R.A.      Decl.     V       Offsets     Motion/hr   Orbit  Further observations?
+                           h  m  s     &#176;  '  "        R.A.   Decl.  Mot.   PA          Comment (Elong/Decl/V at date 1)
+
+         2025 OK344      22 02 18.6 -14 19 15  23.2   0.7W   0.3S    1.5 246.0    47d  TNO : Very desirable between 2026 Dec.  9-2027 Feb. 7.  ( 68.7,-14.9,23.3)
+(572423) 2008 HO59       22 02 17.0 -14 15 11  22.7   1.1W   3.8N    6.0 229.1     8o  None needed at this time.
+         2020 JQ37       22 02 08.1 -14 22 13  22.7   3.3W   3.3S    1.8 203.5     5o  Desirable between 2026 Dec.  9-2027 Jan. 8.  ( 69.7,-13.7,23.6)
+
+=== SWP0036 (ECLS_333, RMS=0.0217", rate=2.155"/hr, RA=332.547819, Dec=-14.742215) ===
+Object designation         R.A.      Decl.     V       Offsets     Motion/hr   Orbit  Further observations?
+                           h  m  s     &#176;  '  "        R.A.   Decl.  Mot.   PA          Comment (Elong/Decl/V at date 1)
+
+         2025 NL189      22 10 10.8 -14 44 36  23.3   0.2W   0.1S    1.7 242.0    74d  TNO : Very desirable between 2026 Dec.  9-2027 Feb. 7.  ( 70.0,-15.4,23.3)
+ (29866) 1999 FR46       22 10 14.8 -14 49 14  19.0   0.8E   4.7S    3.4 191.8    25o  None needed at this time.
+(796484) 2009 WA63       22 09 56.6 -14 41 07  22.5   3.6W   3.4N    6.5 160.2     8o  None needed at this time.
+
+=== SWP0037 (ECLS_333, RMS=0.1048", rate=2.025"/hr, RA=332.674382, Dec=-13.206449) ===
+Object designation         R.A.      Decl.     V       Offsets     Motion/hr   Orbit  Further observations?
+                           h  m  s     &#176;  '  "        R.A.   Decl.  Mot.   PA          Comment (Elong/Decl/V at date 1)
+
+         2025 NC193      22 10 40.1 -13 12 34  23.6   0.4W   0.2S    1.5 246.1    74d  TNO : Very desirable between 2026 Dec.  9-2027 Feb. 7.  ( 70.9,-13.8,23.6)
+         2017 PK76       22 10 30.6 -13 11 30  22.3   2.7W   0.9N    6.5  62.8     5o  Very desirable between 2026 Dec.  9-2027 Jan. 8.  ( 75.4,-10.1,23.2)
+(502097) 2015 AT258      22 10 30.7 -13 13 38  21.7   2.7W   1.2S    7.1 297.9    12o  None needed at this time.
+(738145) 2016 GH218      22 10 55.8 -13 12 55  21.2   3.4E   0.5S   11.1 163.6    15o  None needed at this time.
+
+=== SWP0039 (ECLS_337, RMS=0.0522", rate=1.748"/hr, RA=338.05412, Dec=-12.112966) ===
+Object designation         R.A.      Decl.     V       Offsets     Motion/hr   Orbit  Further observations?
+                           h  m  s     &#176;  '  "        R.A.   Decl.  Mot.   PA          Comment (Elong/Decl/V at date 1)
+
+         2025 NL549      22 32 12.1 -12 06 52  23.5   0.2W   0.1S    1.3 248.2    57d  TNO : Very desirable between 2026 Dec.  9-2027 Feb. 7.  ( 75.9,-12.7,23.6)
+(144860) 2004 LJ11       22 32 06.0 -12 05 53  21.2   1.7W   0.9N    2.4  91.6    20o  None needed at this time.
+(386050) 2007 EV222      22 32 15.9 -12 09 21  21.1   0.7E   2.6S    6.8  37.7    12o  None needed at this time.
+(355935) 2008 YV58       22 32 24.9 -12 05 26  22.2   2.9E   1.3N   13.8  83.3    11o  None needed at this time.
+         2020 EJ5        22 32 12.7 -12 11 31  23.2   0.1W   4.7S    8.9 155.5     5o  Desirable between 2026 Dec.  9-2027 Jan. 8.  ( 71.4,-18.9,23.8)
+
+=== SWP0041 (ECLS_340, RMS=0.1341", rate=2.186"/hr, RA=339.753149, Dec=-11.619538) ===
+Object designation         R.A.      Decl.     V       Offsets     Motion/hr   Orbit  Further observations?
+                           h  m  s     &#176;  '  "        R.A.   Decl.  Mot.   PA          Comment (Elong/Decl/V at date 1)
+
+ (18874) Raoulbehrend    22 38 59.8 -11 36 41  19.0   0.2W   0.5N   27.3  82.9    25o  None needed at this time.
+(574211) 2010 EB78       22 39 09.8 -11 37 14  22.5   2.2E   0.1S   12.0  84.5    12o  None needed at this time.
+(169470) 2002 CJ91       22 39 09.6 -11 39 37  20.9   2.2E   2.4S   23.4  79.2    17o  None needed at this time.
+         2015 MN163      22 38 50.9 -11 34 57  23.1   2.4W   2.2N   29.0  77.1     4o  Very desirable between 2026 Dec.  9-2027 Jan. 8.  ( 83.3,-09.9,24.3)
+         2005 RZ15       22 38 59.8 -11 33 33  22.9   0.2W   3.6N   40.8  68.4     4o  Very desirable between 2026 Dec.  9-2027 Jan. 8.  ( 94.2,-02.1,22.9)
